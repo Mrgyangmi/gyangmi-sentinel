@@ -15,6 +15,8 @@ PERMISSIONS: dict[str, str] = {
     # Reserved for later phases; seeded now so roles are stable.
     "events:read": "Search security events and logs",
     "events:ingest": "Submit security events (collectors and agents)",
+    "sources:read": "View log sources, ingestion status and ingestion failures",
+    "sources:write": "Create log sources, rotate their keys and apply retention",
     "rules:read": "View detection rules",
     "rules:write": "Create and change detection rules",
     "alerts:read": "View alerts",

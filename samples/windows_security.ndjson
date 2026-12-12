@@ -1,0 +1,8 @@
+{"fields": {"EventID": 4625, "TimeCreated": "2026-12-12T10:20:00.000Z", "Computer": "LAB-WIN-01", "TargetUserName": "administrator", "IpAddress": "203.0.113.77", "IpPort": "52011", "LogonType": 3, "Status": "0xC000006D"}}
+{"fields": {"EventID": 4625, "TimeCreated": "2026-12-12T10:20:02.000Z", "Computer": "LAB-WIN-01", "TargetUserName": "administrator", "IpAddress": "203.0.113.77", "IpPort": "52013", "LogonType": 3, "Status": "0xC000006D"}}
+{"fields": {"EventID": 4624, "TimeCreated": "2026-12-12T10:21:00.000Z", "Computer": "LAB-WIN-01", "TargetUserName": "dave", "IpAddress": "192.0.2.20", "LogonType": 10}}
+{"fields": {"EventID": 4672, "TimeCreated": "2026-12-12T10:21:01.000Z", "Computer": "LAB-WIN-01", "SubjectUserName": "dave"}}
+{"fields": {"EventID": 4688, "TimeCreated": "2026-12-12T10:22:00.000Z", "Computer": "LAB-WIN-01", "SubjectUserName": "dave", "NewProcessName": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "CommandLine": "powershell.exe -NoProfile -EncodedCommand SQBFAFgA", "NewProcessId": "0x1a2b"}}
+{"fields": {"EventID": 4720, "TimeCreated": "2026-12-12T10:23:00.000Z", "Computer": "LAB-WIN-01", "SubjectUserName": "dave", "TargetUserName": "svc_temp"}}
+{"fields": {"EventID": 4732, "TimeCreated": "2026-12-12T10:23:05.000Z", "Computer": "LAB-WIN-01", "SubjectUserName": "dave", "MemberName": "svc_temp", "TargetUserName": "Administrators"}}
+{"fields": {"EventID": 1102, "TimeCreated": "2026-12-12T10:25:00.000Z", "Computer": "LAB-WIN-01", "SubjectUserName": "dave"}}

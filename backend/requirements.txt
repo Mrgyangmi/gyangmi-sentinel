@@ -11,3 +11,5 @@ pwdlib[argon2]==0.4.2
 argon2-cffi==25.1.0
 pyjwt==2.15.1
 pyotp==2.12.5
+elasticsearch==9.3.0
+redis==8.2.0

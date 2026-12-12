@@ -18,6 +18,21 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+psycopg://sentinel:sentinel_dev@localhost:5432/sentinel"
 
+    # Elasticsearch stores security event documents (Phase 02).
+    elasticsearch_url: str = "http://localhost:9200"
+    elasticsearch_username: str | None = "elastic"
+    elasticsearch_password: SecretStr | None = None
+    elasticsearch_index_prefix: str = Field(default="sentinel-events", pattern=r"^[a-z0-9-]+$")
+    elasticsearch_timeout_seconds: int = Field(default=10, ge=1, le=120)
+
+    # Redis is optional: when set, rate limits are shared across backend processes.
+    redis_url: str | None = None
+
+    # Ingestion limits
+    ingest_max_events: int = Field(default=1000, ge=1, le=10000)
+    ingest_max_body_bytes: int = Field(default=5 * 1024 * 1024, ge=1024)
+    ingest_max_message_bytes: int = Field(default=32 * 1024, ge=256)
+
     # JWT signing key. Must be overridden outside development (checked below).
     secret_key: SecretStr = SecretStr("change-me-development-only-secret-key-32b")
     jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"

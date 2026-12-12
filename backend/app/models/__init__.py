@@ -10,14 +10,18 @@ from app.models.access import (
     user_roles,
 )
 from app.models.audit import AuditLog
+from app.models.logs import IngestionFailure, LogSource, SecurityEventBatch
 from app.models.organization import Organization
 
 __all__ = [
     "AuditLog",
+    "IngestionFailure",
+    "LogSource",
     "LoginHistory",
     "Organization",
     "Permission",
     "Role",
+    "SecurityEventBatch",
     "User",
     "UserSession",
     "role_permissions",

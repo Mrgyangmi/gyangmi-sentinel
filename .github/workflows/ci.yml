@@ -31,8 +31,28 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U sentinel -d sentinel_test"
           --health-interval 5s --health-timeout 3s --health-retries 20
+      elasticsearch:
+        image: elasticsearch:9.3.3
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: "true"
+          xpack.security.http.ssl.enabled: "false"
+          xpack.ml.enabled: "false"
+          ELASTIC_PASSWORD: es_dev_password
+          ES_JAVA_OPTS: -Xms512m -Xmx512m
+        ports:
+          - 9200:9200
+        options: >-
+          --health-cmd "curl -s -u elastic:es_dev_password http://localhost:9200/_cluster/health"
+          --health-interval 10s --health-timeout 5s --health-retries 30
+      redis:
+        image: redis:8.2-alpine
+        ports:
+          - 6379:6379
     env:
       SENTINEL_TEST_DATABASE_URL: postgresql+psycopg://sentinel:sentinel_dev@localhost:5432/sentinel_test
+      SENTINEL_REQUIRE_ES: "1"
+      SENTINEL_REQUIRE_REDIS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -86,9 +106,28 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U sentinel -d sentinel"
           --health-interval 5s --health-timeout 3s --health-retries 20
+      elasticsearch:
+        image: elasticsearch:9.3.3
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: "true"
+          xpack.security.http.ssl.enabled: "false"
+          xpack.ml.enabled: "false"
+          ELASTIC_PASSWORD: es_dev_password
+          ES_JAVA_OPTS: -Xms512m -Xmx512m
+        ports:
+          - 9200:9200
+        options: >-
+          --health-cmd "curl -s -u elastic:es_dev_password http://localhost:9200/_cluster/health"
+          --health-interval 10s --health-timeout 5s --health-retries 30
+      redis:
+        image: redis:8.2-alpine
+        ports:
+          - 6379:6379
     env:
       SENTINEL_DATABASE_URL: postgresql+psycopg://sentinel:sentinel_dev@localhost:5432/sentinel
       SENTINEL_SECRET_KEY: ci-only-secret-key-not-used-anywhere-else-0123456789
+      SENTINEL_ELASTICSEARCH_PASSWORD: es_dev_password
       E2E_ADMIN_PASSWORD: Ci!Admin-Passw0rd-2026
     steps:
       - uses: actions/checkout@v4

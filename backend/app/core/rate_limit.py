@@ -1,14 +1,17 @@
-"""Sliding-window rate limiter for sensitive endpoints.
+"""Sliding-window rate limiting for sensitive endpoints.
 
-Phase 01 keeps counters in process memory, which is correct for a single backend
-process. Phase 02 moves the counters to Redis so limits hold across replicas.
+With `SENTINEL_REDIS_URL` set, counters live in Redis (sorted sets) so limits hold across
+backend processes. Without Redis, counters are kept in process memory (single process only).
 """
 
 import math
 import threading
 import time
+import uuid
 from collections import deque
+from functools import lru_cache
 
+import redis
 from fastapi import Request, status
 
 from app.core.config import get_settings
@@ -41,7 +44,64 @@ class SlidingWindowRateLimiter:
             self._hits.clear()
 
 
-limiter = SlidingWindowRateLimiter()
+class RedisRateLimiter:
+    """Same contract as SlidingWindowRateLimiter, backed by Redis sorted sets."""
+
+    def __init__(self, client: redis.Redis) -> None:
+        self._redis = client
+
+    def hit(self, key: str, limit: int, window_seconds: int) -> int | None:
+        now = time.time()
+        rkey = f"sentinel:rl:{key}"
+        pipe = self._redis.pipeline()
+        pipe.zremrangebyscore(rkey, 0, now - window_seconds)
+        pipe.zcard(rkey)
+        pipe.zrange(rkey, 0, 0, withscores=True)
+        _, count, oldest = pipe.execute()
+        if count >= limit:
+            first = oldest[0][1] if oldest else now
+            return max(1, math.ceil(first + window_seconds - now))
+        pipe = self._redis.pipeline()
+        pipe.zadd(rkey, {uuid.uuid4().hex: now})
+        pipe.expire(rkey, window_seconds + 1)
+        pipe.execute()
+        return None
+
+    def reset(self) -> None:
+        for key in self._redis.scan_iter("sentinel:rl:*"):
+            self._redis.delete(key)
+
+
+@lru_cache
+def redis_client() -> redis.Redis | None:
+    url = get_settings().redis_url
+    return redis.Redis.from_url(url, socket_timeout=2, decode_responses=True) if url else None
+
+
+class _Limiter:
+    """Chooses Redis when configured, otherwise in-memory. Fails open to memory if Redis errors."""
+
+    def __init__(self) -> None:
+        self._memory = SlidingWindowRateLimiter()
+
+    def _backend(self) -> SlidingWindowRateLimiter | RedisRateLimiter:
+        client = redis_client()
+        return RedisRateLimiter(client) if client is not None else self._memory
+
+    def hit(self, key: str, limit: int, window_seconds: int) -> int | None:
+        try:
+            return self._backend().hit(key, limit, window_seconds)
+        except redis.RedisError:
+            return self._memory.hit(key, limit, window_seconds)
+
+    def reset(self) -> None:
+        self._memory.reset()
+        client = redis_client()
+        if client is not None:
+            RedisRateLimiter(client).reset()
+
+
+limiter = _Limiter()
 
 
 def client_ip(request: Request) -> str:

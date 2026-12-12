@@ -4,11 +4,16 @@ Usage:
     python -m app.cli bootstrap --org-name "Lab" --org-slug lab --email admin@example.com \
         --name "Admin" [--password ...]
     python -m app.cli sync-roles
+    python -m app.cli ship --source-key KEY [--synthetic] FILE...
 """
 
 import argparse
 import getpass
+import json
 import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
 
 from sqlalchemy import select
 
@@ -45,6 +50,48 @@ def cmd_sync_roles(_: argparse.Namespace) -> int:
     return 0
 
 
+def _read_events(path: Path, synthetic: bool) -> list[dict]:
+    events: list[dict] = []
+    is_json_lines = path.suffix in {".ndjson", ".jsonl"}
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.strip():
+            continue
+        event = json.loads(line) if is_json_lines else {"message": line}
+        if synthetic:
+            event.setdefault("labels", {})["synthetic"] = "true"
+        events.append(event)
+    return events
+
+
+def cmd_ship(args: argparse.Namespace) -> int:
+    """Send a log file to the ingest API (lab and demo use)."""
+    total = {"accepted": 0, "duplicates": 0, "failed": 0}
+    for file in args.files:
+        events = _read_events(Path(file), args.synthetic)
+        for start in range(0, len(events), args.batch_size):
+            chunk = events[start : start + args.batch_size]
+            request = urllib.request.Request(  # noqa: S310 - URL is operator supplied
+                args.url,
+                data=json.dumps({"events": chunk}).encode(),
+                headers={"Content-Type": "application/json",
+                         "X-Sentinel-Source-Key": args.source_key},
+                method="POST",
+            )  # fmt: skip
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+                    result = json.load(response)
+            except urllib.error.HTTPError as exc:
+                print(f"error: {exc.code} {exc.read().decode()[:300]}", file=sys.stderr)
+                return 1
+            for key in total:
+                total[key] += result[key]
+            for failure in result["failures"]:
+                print(f"  {file}: event {start + failure['position']}: "
+                      f"{failure['reason']} ({failure['detail']})")  # fmt: skip
+    print(f"accepted={total['accepted']} duplicates={total['duplicates']} failed={total['failed']}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -59,6 +106,14 @@ def main(argv: list[str] | None = None) -> int:
 
     s = sub.add_parser("sync-roles", help="Re-apply the permission catalogue to built-in roles")
     s.set_defaults(func=cmd_sync_roles)
+
+    sh = sub.add_parser("ship", help="Send log files to the ingest API")
+    sh.add_argument("files", nargs="+", help="Log files (.log = one line per event, .ndjson)")
+    sh.add_argument("--source-key", required=True)
+    sh.add_argument("--url", default="http://localhost:8000/api/v1/events/ingest")
+    sh.add_argument("--batch-size", type=int, default=500)
+    sh.add_argument("--synthetic", action="store_true", help="Label events as synthetic")
+    sh.set_defaults(func=cmd_ship)
 
     args = parser.parse_args(argv)
     return args.func(args)
