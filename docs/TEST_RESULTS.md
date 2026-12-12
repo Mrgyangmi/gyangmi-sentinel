@@ -1,0 +1,86 @@
+# Test Results
+
+Only results from commands that were actually executed are recorded here.
+
+## 2026-12-12 — Phase 01 (Project Foundation)
+
+| Item | Value |
+|---|---|
+| Environment | Linux container, Python 3.13.18, PostgreSQL 16.15 (local), 4 vCPU / 15 GB |
+| Command | `cd backend && pytest -v` |
+| Result | **44 passed, 0 failed** in ~9.4 s |
+| Lint | `ruff check .` → All checks passed; `ruff format --check .` → all files formatted |
+| Dependency audit | `pip-audit -r requirements.txt` → No known vulnerabilities found |
+| Migration | `alembic upgrade head` → `alembic downgrade base` → `alembic upgrade head` succeeded |
+| Docker | Backend image built; `docker compose up` → postgres healthy, backend healthy; `/health` 200, `/ready` 200 |
+| Docker smoke test | `python -m app.cli bootstrap` inside container → login → `/api/v1/auth/me` returned admin with 27 permissions; `/api/v1/roles` returned admin (27), analyst (18), viewer (10) |
+| GitHub Actions | Not yet run (repository not yet pushed) |
+
+Note: in the build sandbox the Docker build needed a proxy CA certificate injected into a
+temporary copy of the build context. The committed Dockerfile is unchanged and does not need
+this on a normal machine.
+
+### Test cases
+
+| File | What it covers |
+|---|---|
+| `test_security_unit.py` | Argon2id hashing, password policy, JWT roundtrip, tamper / wrong-key / `alg=none` rejection, TOTP, token hashing, audit redaction, built-in role definitions |
+| `test_health.py` | Liveness, readiness with DB check, security headers, request ID, OpenAPI routes |
+| `test_auth.py` | Login success + history + audit, case-insensitive email, generic failure messages, no password echo in validation errors, unknown field rejection, lockout after 5 failures, rate limiting (429), token required, `/me`, refresh rotation and reuse detection, logout revocation, password change revoking other sessions, full MFA enrol/login/disable |
+| `test_users_rbac.py` | Create/list/search/filter users, validation (weak password, unknown role, duplicate email), backend RBAC for analyst/viewer (403), role change and deactivation revoke sessions immediately, last-admin and self-deactivation protection, session list/revoke, unlock, **cross-organization isolation (404)**, audit log and login history, pagination bounds |
+
+### Raw summary
+
+```
+tests/test_auth.py::test_login_success_returns_tokens_and_records_history PASSED
+tests/test_auth.py::test_login_email_is_case_insensitive PASSED
+tests/test_auth.py::test_login_failures_use_generic_message PASSED
+tests/test_auth.py::test_validation_errors_do_not_echo_password PASSED
+tests/test_auth.py::test_unknown_fields_are_rejected PASSED
+tests/test_auth.py::test_account_locks_after_repeated_failures PASSED
+tests/test_auth.py::test_rate_limit_on_login PASSED
+tests/test_auth.py::test_protected_endpoint_requires_token PASSED
+tests/test_auth.py::test_me_returns_roles_and_permissions PASSED
+tests/test_auth.py::test_refresh_rotates_and_detects_reuse PASSED
+tests/test_auth.py::test_logout_revokes_access_token PASSED
+tests/test_auth.py::test_change_password_revokes_other_sessions PASSED
+tests/test_auth.py::test_mfa_enrollment_login_and_disable PASSED
+tests/test_health.py::test_health PASSED
+tests/test_health.py::test_ready_checks_database PASSED
+tests/test_health.py::test_security_headers_and_request_id PASSED
+tests/test_health.py::test_openapi_lists_versioned_routes PASSED
+tests/test_security_unit.py::test_password_hash_is_argon2id_and_verifies PASSED
+tests/test_security_unit.py::test_verify_password_with_missing_hash_returns_false PASSED
+tests/test_security_unit.py::test_password_policy_rejects_weak_passwords[Short1!-at least] PASSED
+tests/test_security_unit.py::test_password_policy_rejects_weak_passwords[alllowercase1!xx-upper-case] PASSED
+tests/test_security_unit.py::test_password_policy_rejects_weak_passwords[ALLUPPERCASE1!XX-lower-case] PASSED
+tests/test_security_unit.py::test_password_policy_rejects_weak_passwords[NoDigitsHere!!xx-digit] PASSED
+tests/test_security_unit.py::test_password_policy_rejects_weak_passwords[NoSymbols1234xxX-symbol] PASSED
+tests/test_security_unit.py::test_password_policy_rejects_email_as_password PASSED
+tests/test_security_unit.py::test_password_policy_accepts_strong_password PASSED
+tests/test_security_unit.py::test_access_token_roundtrip PASSED
+tests/test_security_unit.py::test_access_token_rejects_tampering_and_wrong_key PASSED
+tests/test_security_unit.py::test_access_token_rejects_none_algorithm PASSED
+tests/test_security_unit.py::test_totp_verification PASSED
+tests/test_security_unit.py::test_token_hash_is_deterministic_sha256 PASSED
+tests/test_security_unit.py::test_redaction_masks_sensitive_keys_recursively PASSED
+tests/test_security_unit.py::test_builtin_roles_reference_known_permissions PASSED
+tests/test_users_rbac.py::test_admin_creates_and_lists_users PASSED
+tests/test_users_rbac.py::test_create_user_validation PASSED
+tests/test_users_rbac.py::test_viewer_and_analyst_permissions_are_enforced_by_backend PASSED
+tests/test_users_rbac.py::test_role_change_takes_effect_immediately PASSED
+tests/test_users_rbac.py::test_deactivation_revokes_access_and_blocks_login PASSED
+tests/test_users_rbac.py::test_cannot_remove_last_admin_or_deactivate_self PASSED
+tests/test_users_rbac.py::test_revoke_sessions_and_session_listing PASSED
+tests/test_users_rbac.py::test_unlock_user PASSED
+tests/test_users_rbac.py::test_tenant_isolation PASSED
+tests/test_users_rbac.py::test_audit_log_and_login_history PASSED
+tests/test_users_rbac.py::test_pagination_bounds PASSED
+============================== 44 passed in 9.65s ==============================
+```
+
+### Not yet measured
+
+Detection accuracy, false positive rate, event processing latency, ingestion failure rate,
+alert latency and API response time under load. These need Phases 02–03 and are measured in
+Phase 09.
