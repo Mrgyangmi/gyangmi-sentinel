@@ -16,5 +16,6 @@ and private lab ranges. Host and user names are invented.
 Send them with the shipper (marks every event `labels.synthetic=true`):
 
 ```bash
-python -m app.cli ship --source-key "$KEY" --synthetic ../samples/linux_auth.log
+python -m app.cli ship --synthetic ../samples/linux_auth.log   # prompts for the source key (hidden)
+# or: SENTINEL_SOURCE_KEY=... python -m app.cli ship --synthetic ../samples/linux_auth.log
 ```

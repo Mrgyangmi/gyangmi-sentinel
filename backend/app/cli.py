@@ -4,12 +4,15 @@ Usage:
     python -m app.cli bootstrap --org-name "Lab" --org-slug lab --email admin@example.com \
         --name "Admin" [--password ...]
     python -m app.cli sync-roles
-    python -m app.cli ship --source-key KEY [--synthetic] FILE...
+    python -m app.cli ship [--source-key KEY] [--synthetic] FILE...
+        (key from --source-key, else $SENTINEL_SOURCE_KEY, else a hidden prompt)
 """
 
 import argparse
 import getpass
 import json
+import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -63,8 +66,34 @@ def _read_events(path: Path, synthetic: bool) -> list[dict]:
     return events
 
 
+_KEY_PATTERN = re.compile(r"^gsk_[A-Za-z0-9_-]{20,}$")
+
+
+def resolve_source_key(cli_value: str | None) -> str:
+    """Source key from the option, the SENTINEL_SOURCE_KEY variable, or a hidden prompt.
+
+    The key is never echoed. Placeholders such as ``gsk_...`` are rejected with a hint.
+    """
+    key = (cli_value or os.environ.get("SENTINEL_SOURCE_KEY") or "").strip()
+    if not key:
+        if not sys.stdin.isatty():
+            raise ValueError("no source key: use --source-key or set SENTINEL_SOURCE_KEY")
+        key = getpass.getpass("Source key (input hidden): ").strip()
+    if not _KEY_PATTERN.match(key):
+        raise ValueError(
+            "that does not look like a source key. Copy the full key (starts with gsk_) "
+            "shown once when the source was created, or use Rotate key to get a new one."
+        )
+    return key
+
+
 def cmd_ship(args: argparse.Namespace) -> int:
     """Send a log file to the ingest API (lab and demo use)."""
+    try:
+        args.source_key = resolve_source_key(args.source_key)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     total = {"accepted": 0, "duplicates": 0, "failed": 0}
     for file in args.files:
         events = _read_events(Path(file), args.synthetic)
@@ -81,7 +110,8 @@ def cmd_ship(args: argparse.Namespace) -> int:
                 with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
                     result = json.load(response)
             except urllib.error.HTTPError as exc:
-                print(f"error: {exc.code} {exc.read().decode()[:300]}", file=sys.stderr)
+                hint = " (wrong, rotated or disabled source key)" if exc.code == 401 else ""
+                print(f"error: {exc.code}{hint} {exc.read().decode()[:300]}", file=sys.stderr)
                 return 1
             for key in total:
                 total[key] += result[key]
@@ -109,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sh = sub.add_parser("ship", help="Send log files to the ingest API")
     sh.add_argument("files", nargs="+", help="Log files (.log = one line per event, .ndjson)")
-    sh.add_argument("--source-key", required=True)
+    sh.add_argument("--source-key", help="Omit to use $SENTINEL_SOURCE_KEY or a hidden prompt")
     sh.add_argument("--url", default="http://localhost:8000/api/v1/events/ingest")
     sh.add_argument("--batch-size", type=int, default=500)
     sh.add_argument("--synthetic", action="store_true", help="Label events as synthetic")

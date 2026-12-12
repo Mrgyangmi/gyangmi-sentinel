@@ -45,6 +45,11 @@ unzip ~/Downloads/gyangmi-sentinel.zip
 cd gyangmi-sentinel
 ```
 
+Use `unzip` in Terminal rather than double-clicking the zip: Finder renames the folder to
+`gyangmi-sentinel 2` when one already exists. When updating, rename the old folder first
+(`mv gyangmi-sentinel gyangmi-sentinel-old`) and copy your `.env` only if `.env.example` did not
+change.
+
 ## 4. Option A — run everything with Docker (easiest)
 
 ```bash
@@ -92,12 +97,13 @@ copy the `access_token`, click **Authorize**, paste it, and try **GET /api/v1/au
 ### Send the synthetic sample logs (lab only)
 
 1. In the web app open **Log Explorer → Sources → Add log source**. Name it `lab linux auth`,
-   type `linux_auth`, then **Create source**. Copy the key (`gsk_...`); it is shown only once.
-2. In a terminal, from the project folder:
+   type `linux_auth`, then **Create source**. Click **Copy** next to the key; it is shown only
+   once (if you lose it, use **Rotate key**).
+2. In a terminal, from the project folder (no key on the command line):
 
 ```bash
-docker compose exec backend python -m app.cli ship --synthetic \
-  --source-key 'PASTE_THE_KEY_HERE' samples/linux_auth.log
+docker compose exec backend python -m app.cli ship --synthetic samples/linux_auth.log
+# Source key (input hidden):   ← paste the key with Cmd+V, press Enter (nothing is shown)
 # expected: accepted=14 duplicates=0 failed=0
 ```
 
@@ -186,7 +192,8 @@ Sign-in is limited to 10 attempts per minute per IP. If you re-run the E2E tests
 
 ```bash
 # Ship sample logs to a locally running backend (key from Log Explorer → Sources):
-cd backend && python -m app.cli ship --synthetic --source-key 'gsk_...' ../samples/linux_auth.log
+cd backend && python -m app.cli ship --synthetic ../samples/linux_auth.log   # asks for the key
+# Scripts can set SENTINEL_SOURCE_KEY instead of typing it.
 ```
 
 ## 7. Publish to GitHub (after your local tests pass)

@@ -2,6 +2,22 @@
 
 Only results from commands that were actually executed are recorded here.
 
+## 2026-12-12 — Phase 02 on owner's Mac
+
+| Item | Value |
+|---|---|
+| Environment | macOS, Apple Silicon, Docker Desktop |
+| Docker stack | `docker compose up -d --build` → all 5 services healthy (reported by owner) |
+| MFA | Enabled for the admin with the new QR code (reported by owner) |
+| Sample shipping | `ship --synthetic samples/linux_auth.log` → `accepted=14 duplicates=0 failed=0` (owner's terminal output) |
+| Issues found | 4 of 6 sample files were missing from the zip (`*.log` ignore rule, fixed); typing the `gsk_...` placeholder literally; Finder created `gyangmi-sentinel 2`. Fixed: `ship` now prompts for the key (hidden) or reads `SENTINEL_SOURCE_KEY`, rejects placeholders; guide uses `unzip`. |
+
+## 2026-12-12 — Phase 02 follow-up (key prompt)
+
+`pytest -W error` with `SENTINEL_REQUIRE_ES=1 SENTINEL_REQUIRE_REDIS=1` → **85 passed** (7 new CLI
+tests). Hidden prompt checked through `docker compose exec` with a pseudo-terminal: accepted=4;
+`--source-key 'gsk_...'` → clear error, exit code 2.
+
 ## 2026-12-12 — Phase 02 (Security Data Pipeline)
 
 | Item | Value |

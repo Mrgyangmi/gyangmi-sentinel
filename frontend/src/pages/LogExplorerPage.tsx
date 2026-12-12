@@ -129,6 +129,15 @@ function SearchTab() {
 
 // ------------------------------------------------------------------ Sources
 
+const SAMPLE_FILES: Record<string, string> = {
+  linux_auth: "linux_auth.log",
+  linux_syslog: "linux_syslog.log",
+  windows_security: "windows_security.ndjson",
+  json_app: "app.ndjson",
+  firewall: "firewall.log",
+  postgresql: "postgresql.log",
+};
+
 function KeyReveal({ source, onClose }: { source: LogSourceWithKey; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -141,10 +150,8 @@ function KeyReveal({ source, onClose }: { source: LogSourceWithKey; onClose: () 
             <Copy className="h-4 w-4" /> {copied ? "Copied" : "Copy"}
           </Button>
         </div>
-        <p className="text-slate-400">Send events with the header <code>X-Sentinel-Source-Key</code>. Lab example with the synthetic samples:</p>
-        <pre className="overflow-x-auto rounded-md bg-slate-950 p-3 text-xs text-slate-300">{`cd backend
-python -m app.cli ship --synthetic \\
-  --source-key '${source.api_key}' ../samples/<file>`}</pre>
+        <p className="text-slate-400">Send events with the header <code>X-Sentinel-Source-Key</code>. Lab example with the synthetic samples (Docker); paste the key when asked:</p>
+        <pre className="overflow-x-auto rounded-md bg-slate-950 p-3 text-xs text-slate-300">{`docker compose exec backend python -m app.cli ship --synthetic samples/${SAMPLE_FILES[source.source_type] ?? "<file>"}`}</pre>
         <div className="flex justify-end"><Button onClick={onClose}>Done</Button></div>
       </div>
     </Modal>
