@@ -73,7 +73,10 @@ docker compose exec backend python -m app.cli bootstrap \
 # You will be asked for a password: 12+ chars with upper, lower, digit and symbol.
 ```
 
-Open <http://localhost:8000/docs>, use **POST /api/v1/auth/login** with
+Open the web app at <http://localhost:8080> and sign in with organization `gyangmi-lab`,
+your admin email and password.
+
+Or use the API directly: open <http://localhost:8000/docs>, use **POST /api/v1/auth/login** with
 `{"organization": "gyangmi-lab", "email": "admin@example.com", "password": "..."}`,
 copy the `access_token`, click **Authorize**, paste it, and try **GET /api/v1/auth/me**.
 
@@ -115,7 +118,32 @@ python -m app.cli bootstrap --org-name "Gyangmi Lab" --org-slug gyangmi-lab \
 uvicorn app.main:app --reload
 ```
 
-## 6. Publish to GitHub (after your local tests pass)
+## 6. Option C — run the frontend in development mode
+
+Keep the backend from step 5 running (`uvicorn app.main:app --reload`) in one terminal.
+In a **second** terminal:
+
+```bash
+brew install node@22                 # one time; skip if `node --version` shows v22+
+cd frontend
+cp .env.example .env.local           # optional: pre-fills the organization on the login page
+npm install
+npm run lint && npm run typecheck && npm test     # expected: 10 tests passed
+npm run dev
+```
+
+Open <http://localhost:5173> and sign in.
+
+End-to-end tests (real browser + real backend; the backend must be running and the admin
+created with the bootstrap command):
+
+```bash
+npx playwright install chromium      # one time
+E2E_ORG=gyangmi-lab E2E_ADMIN_EMAIL=admin@example.com E2E_ADMIN_PASSWORD='your-admin-password' \
+  npm run test:e2e                   # expected: 4 passed
+```
+
+## 7. Publish to GitHub (after your local tests pass)
 
 1. Create an **empty** repository named `gyangmi-sentinel` at <https://github.com/new>
    (do not add a README or licence there).
@@ -130,7 +158,7 @@ git push -u origin main
 
 GitHub Actions will run lint, tests, dependency audit and a Docker build automatically.
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 | Problem | Fix |
 |---|---|
@@ -138,4 +166,6 @@ GitHub Actions will run lint, tests, dependency audit and a Docker build automat
 | `connection refused` to PostgreSQL in tests | `brew services start postgresql@16`, then check `pg_isready`. |
 | `role "sentinel" does not exist` | Run the `CREATE USER` command in step 5. |
 | `SENTINEL_SECRET_KEY must be at least 32 characters` | Generate one with the `secrets.token_urlsafe(48)` command. |
+| Frontend shows "Request failed" on login | The backend is not running on port 8000, or `SENTINEL_API_URL` points elsewhere. |
+| E2E test "rejects wrong credentials" passes but others fail | Check `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` match the bootstrap admin. |
 | Login returns `mfa_required` | The user enabled MFA; send `totp_code` from the authenticator app. |

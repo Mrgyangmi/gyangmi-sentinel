@@ -4,7 +4,10 @@ Honest list of what is not done or not yet hardened. Updated every phase.
 
 ## Phase 01
 
-1. **No frontend yet.** The API is usable through `/docs`; the React UI starts in Phase 01b.
+1. **Refresh token in `sessionStorage`.** The access token lives only in memory, but the
+   refresh token is readable by JavaScript in the same tab, so an XSS bug could steal it.
+   Mitigations: strict CSP, no `dangerouslySetInnerHTML`, React escaping. Planned: move the
+   refresh token to an `HttpOnly`, `Secure`, `SameSite=Strict` cookie with CSRF protection.
 2. **Rate limiting is in-process memory.** Correct for one backend process; with several
    replicas each has its own counters. Moves to Redis in Phase 02.
 3. **TOTP secrets are stored unencrypted** in `users.mfa_secret`. Planned: application-level
@@ -19,4 +22,7 @@ Honest list of what is not done or not yet hardened. Updated every phase.
 8. **Organizations are created only through the CLI.** No multi-tenant admin API yet.
 9. **Custom roles** are supported by the schema but have no API yet (built-in roles only).
 10. **CI has not run yet** because the repository has not been pushed to GitHub.
+12. **MFA setup shows the key as text, not a QR code.** Manual entry works in all authenticator
+    apps; a QR code renderer will be added.
+13. **Custom role editing UI** does not exist (built-in roles only, matching the API).
 11. **No performance measurements yet.** Targets in the specification are not validated.

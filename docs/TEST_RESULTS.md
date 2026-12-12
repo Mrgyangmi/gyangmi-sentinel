@@ -2,6 +2,25 @@
 
 Only results from commands that were actually executed are recorded here.
 
+## 2026-12-12 — Phase 01b (Frontend foundation)
+
+| Item | Value |
+|---|---|
+| Environment | Linux container, Node 22.23, Chrome for Testing 158, backend on Python 3.13 + PostgreSQL 16.15 |
+| Lint / types | `npm run lint` → clean; `npm run typecheck` → clean |
+| Unit tests | `npm test` (Vitest 5.1.2) → **10 passed** in 4 files |
+| Build | `npm run build` → success (JS 335 kB, 104 kB gzip) |
+| Dependency audit | `npm audit` → 0 vulnerabilities |
+| E2E vs dev servers | `npm run test:e2e` (Playwright 1.66) against Vite dev + uvicorn → **4 passed** |
+| E2E vs Docker stack | Same suite with `E2E_BASE_URL=http://localhost:8080` against `docker compose` (postgres + backend + nginx frontend) → **4 passed** |
+| Docker checks | All 3 services healthy; nginx serves security headers (CSP, X-Frame-Options) on SPA routes; login through `/api` proxy works; login history records the client IP, not the proxy IP |
+| Backend regression | `pytest` → 44 passed, 0 warnings |
+| Bug found by E2E | Role checkboxes were nested inside a `<label>` (wrong accessible names). Fixed with `<fieldset>`. |
+
+E2E scenarios: wrong credentials rejected with generic message; admin creates an analyst through
+the UI and the audit log shows `user.create`; planned modules show "Planned for Phase X" with no
+data; analyst cannot see or open User Management (backend and UI) and can sign out.
+
 ## 2026-12-12 — Phase 01 on owner's Mac
 
 | Item | Value |

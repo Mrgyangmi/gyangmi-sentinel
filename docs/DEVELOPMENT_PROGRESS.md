@@ -19,27 +19,25 @@ Last updated: 2026-12-12
 | Dockerfile, Compose, GitHub Actions | Done (CI not yet run: repo not pushed) |
 | Owner tests on Mac | Done: 44 passed (Python 3.14, PostgreSQL 16.16) |
 | Push to GitHub | Waiting on owner |
-| Frontend scaffold: login (with MFA), app shell, user management page | Next |
+| Frontend: login (with MFA), app shell (15 pages), user management, settings | Done (10 unit + 4 E2E tests) |
 
 ## Module status
 
 | Module | Backend | Frontend | Tests | Docs |
 |---|---|---|---|---|
-| 09 User and Access Management | Done | Not started | Done | Done |
+| 09 User and Access Management | Done | Done | Done | Done |
 | All other modules | Not started | Not started | — | Designed in blueprint |
 
 ## Next implementation task
 
-**Phase 01b — Frontend foundation.** Create `frontend/` with Vite + React + TypeScript +
-Tailwind + TanStack Query; implement Login page (organization, email, password, MFA step),
-token storage and refresh, responsive sidebar shell with all 15 page routes (pages beyond
-Users show an "available in Phase X" state, clearly labelled), and the User Management page
-(list, search, create, edit roles, deactivate, revoke sessions) calling the real API.
-Add Vitest tests and a CI job.
+**Phase 02 — Security Data Pipeline, step 02.1.** Pin an Elasticsearch version after checking
+official compatibility notes; add `elasticsearch` and `redis` services to `docker-compose.yml`
+(memory-limited for a laptop); add the `/ready` checks for both; create migration 0002 with
+`log_sources`, `security_events_metadata`, `ingestion_failures`, `retention_policies`; then build
+the ingest endpoint with per-source API keys and the first normalizer (Linux `auth.log`).
 
 ## Remaining tasks (high level)
 
-- Phase 01b frontend foundation
 - Phase 02 security data pipeline (Elasticsearch, Redis, ingest, normalization, log explorer)
 - Phase 03 detection engine and alerts
 - Phase 04 dashboard

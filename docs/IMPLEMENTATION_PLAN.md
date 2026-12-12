@@ -37,7 +37,7 @@ Split into small, reviewable steps.
 | 01.9 | Bootstrap CLI (`python -m app.cli bootstrap`) to create the first organization and admin | Done |
 | 01.10 | Tests against real PostgreSQL; ruff lint | Done |
 | 01.11 | Dockerfile + `docker-compose.yml` (postgres + backend) + GitHub Actions CI | Done (CI runs on first push) |
-| 01.12 | Frontend scaffold: React + TS + Vite + Tailwind, login (with MFA), app shell with sidebar, users page | Next (Phase 01b) |
+| 01.12 | Frontend scaffold: React + TS + Vite + Tailwind, login (with MFA), app shell with sidebar, users page, settings (MFA, password), unit + E2E tests | Done |
 
 ## Phase 02 — Security Data Pipeline (outline)
 

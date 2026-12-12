@@ -20,6 +20,17 @@ versioning: [SemVer](https://semver.org/).
 - Bootstrap CLI for the first organization and admin.
 - 44 automated tests against real PostgreSQL (verified on Linux and macOS); Ruff lint.
 
+### Added — Phase 01b (Frontend foundation)
+- React 19 + TypeScript + Vite + Tailwind CSS 4 + TanStack Query application.
+- Login with MFA step; in-memory access token with automatic refresh; sign-out.
+- Responsive sidebar with all 15 pages; unbuilt modules clearly labelled "Planned for Phase X".
+- User Management page (search, filters, pagination, create, roles, deactivate, unlock,
+  revoke sessions, login history, audit log) and System Settings (MFA and password).
+- 10 Vitest unit tests and 4 Playwright end-to-end tests against the real backend.
+- Frontend Dockerfile (nginx, unprivileged, security headers, `/api` proxy) and Compose service.
+- CI jobs for frontend checks and end-to-end tests.
+
 ### Fixed
+- Nested `<label>` elements in the role picker (found by the end-to-end test).
 - Test warnings: switched test client dependency to httpx2; set Alembic `path_separator`.
 - Dockerfile, Docker Compose (PostgreSQL + backend), GitHub Actions CI.

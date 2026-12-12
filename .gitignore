@@ -35,3 +35,5 @@ backups/
 .idea/
 .vscode/
 .DS_Store
+test-results/
+playwright-report/

@@ -1,5 +1,5 @@
-# Gyangmi Sentinel — development stack (Phase 01: PostgreSQL + backend).
-# Elasticsearch, Redis, workers and the frontend are added in the phases that need them.
+# Gyangmi Sentinel — development stack (Phase 01: PostgreSQL, backend, frontend).
+# Elasticsearch, Redis and workers are added in the phases that need them.
 name: gyangmi-sentinel
 
 services:
@@ -27,8 +27,25 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    environment:
+      # Trust X-Forwarded-For from the frontend proxy on the private Compose network.
+      FORWARDED_ALLOW_IPS: "*"
     ports:
       - "127.0.0.1:8000:8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
     read_only: true
     tmpfs:
       - /tmp

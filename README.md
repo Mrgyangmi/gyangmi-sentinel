@@ -4,8 +4,8 @@
 (SIEM) and security monitoring platform.**
 
 > Status: **Phase 01 — Project Foundation (v0.1.0).** Authentication, MFA, role-based access
-> control, user management and audit logging are implemented and tested. Security data
-> pipeline, detection, alerts and the dashboard come next. Not production ready.
+> control, user management and audit logging are implemented and tested, with a React UI.
+> Security data pipeline, detection, alerts and the dashboard come next. Not production ready.
 > See [Development progress](docs/DEVELOPMENT_PROGRESS.md).
 
 ## What it does (target for v1.0)
@@ -25,7 +25,7 @@ response playbooks, and produces reports and audit evidence.
 | 06 | Endpoint Monitoring (Rust agent) | Planned (Phase 05) |
 | 07 | Incident Management | Planned (Phase 06) |
 | 08 | Threat Intelligence | Planned (Phase 06) |
-| 09 | User and Access Management | **Backend implemented** (UI in Phase 01b) |
+| 09 | User and Access Management | **Implemented** (API + UI) |
 | 10 | MITRE ATT&CK Mapping | Planned (Phase 07) |
 | 11 | Automated Response | Planned (Phase 08) |
 | 12 | Reports and Compliance | Planned (Phase 08) |
@@ -45,8 +45,14 @@ Details: [System architecture](docs/SYSTEM_ARCHITECTURE.md) ·
 ## Tech stack
 
 Python 3.13 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL 16 · Argon2id · JWT ·
-TOTP MFA · Docker Compose · GitHub Actions. Planned: Elasticsearch, Redis, React + TypeScript +
-Tailwind, Rust agent, Zeek, Suricata.
+TOTP MFA · React 19 · TypeScript · Vite · Tailwind CSS 4 · TanStack Query · Vitest · Playwright ·
+Docker Compose · GitHub Actions. Planned: Elasticsearch, Redis, Rust agent, Zeek, Suricata.
+
+## Screenshots
+
+| Login | User management |
+|---|---|
+| ![Login](docs/screenshots/login.png) | ![User management](docs/screenshots/user-management.png) |
 
 ## Quick start (Docker)
 
@@ -61,7 +67,7 @@ docker compose exec backend python -m app.cli bootstrap \
   --org-name "My Lab" --org-slug my-lab --email admin@example.com --name "Admin"
 ```
 
-Open the API docs at <http://localhost:8000/docs>. Full beginner guide:
+Open the app at <http://localhost:8080> and the API docs at <http://localhost:8000/docs>. Full beginner guide:
 [Getting started](docs/GETTING_STARTED.md).
 
 ## Local development and tests
@@ -75,7 +81,17 @@ ruff check . && ruff format --check .
 pytest
 ```
 
-Tests run against a real PostgreSQL database. Results: [Test results](docs/TEST_RESULTS.md).
+Frontend:
+
+```bash
+cd frontend
+npm install
+npm run lint && npm run typecheck && npm test
+npm run dev            # http://localhost:5173 (proxies /api to the backend on :8000)
+```
+
+Backend tests run against a real PostgreSQL database; end-to-end tests drive a real browser
+against the real backend (`npm run test:e2e`, see the getting-started guide). Results: [Test results](docs/TEST_RESULTS.md).
 
 ## Responsible use
 
