@@ -64,6 +64,15 @@ Split into small, reviewable steps.
 5. Alert deduplication, risk score, triage actions, suppressions, notifications, escalation.
 6. Detection Rules and Alerts Center pages with dry-run testing.
 
+## Phase 05 — Endpoint and Network Monitoring (done)
+
+1. Migration 0004: enrollment tokens, endpoints, agent policies; source types zeek, suricata, agent.
+2. Agent API (enroll, heartbeat, events) with per-endpoint keys; the server pins the host identity.
+3. Offline detection and status events in the worker; revoke; versioned policy.
+4. Zeek and Suricata JSON normalizers; network overview API; six new built-in rules.
+5. Rust agent (Linux first): log tailing, file integrity, processes, disk queue, systemd unit.
+6. UI: Endpoint Inventory, Network Monitoring, overview cards. Windows agent support is deferred.
+
 ## Working rhythm (per day)
 
 1. Read `DEVELOPMENT_PROGRESS.md` "Next task".

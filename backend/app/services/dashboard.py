@@ -25,7 +25,9 @@ from app.models import (
     LogSource,
     SecurityEventBatch,
 )
+from app.services import endpoints as endpoint_service
 from app.services import events as event_service
+from app.services import network as network_service
 from app.services.alerts import alert_stats
 from app.services.events import EventFilters
 from app.services.principal import Principal
@@ -284,6 +286,8 @@ def overview(
         "alerts": None,
         "rules": None,
         "collection": None,
+        "endpoints": None,
+        "network": None,
         "system": system_section(db, principal, now),
         "unavailable": [],
     }
@@ -299,4 +303,19 @@ def overview(
         result["rules"] = rules_section(db, principal)
     if principal.has("sources:read"):
         result["collection"] = collection_section(db, principal, start, end, now)
+    if principal.has("endpoints:read"):
+        result["endpoints"] = endpoint_service.endpoint_counts(db, principal.organization_id)
+    if principal.has("network:read"):
+        try:
+            net = network_service.overview(db, principal, range_id, now=now)
+            result["network"] = {
+                "events": net["events"],
+                "bytes": net["bytes"],
+                "ids_alerts": net["ids_alerts"],
+                "dns_failed": net["dns_failed"],
+                "top_signatures": dict(list(net["ids_signatures"].items())[:5]),
+            }
+        except Exception:  # noqa: BLE001
+            log.warning("dashboard network section unavailable", exc_info=True)
+            result["unavailable"].append("network")
     return result

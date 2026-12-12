@@ -229,8 +229,13 @@ def test_rule(db: Session, principal: Principal, body: RuleTestRequest) -> dict[
     }
 
 
-def seed_default_rules(db: Session, organization_id: uuid.UUID) -> int:
-    """Insert built-in rules that the organization does not have yet. Returns how many."""
+def seed_default_rules(
+    db: Session, organization_id: uuid.UUID, only: set[str] | None = None
+) -> int:
+    """Insert built-in rules that the organization does not have yet. Returns how many.
+
+    ``only`` limits seeding to these built-in keys (used by the worker for rules added in a
+    newer version)."""
     existing = set(
         db.scalars(
             select(DetectionRule.builtin_key).where(
@@ -246,21 +251,27 @@ def seed_default_rules(db: Session, organization_id: uuid.UUID) -> int:
         ).all()
     }
     added = 0
+    added_keys: list[str] = []
     for data in DEFAULT_RULES:
+        if only is not None and data["builtin_key"] not in only:
+            continue
         if data["builtin_key"] in existing or data["name"].lower() in names:
             continue
+        added_keys.append(data["builtin_key"])
         rule = _new_rule(organization_id, data, None)
         db.add(rule)
         db.flush()
         db.add(_snapshot(rule, "Built-in rule", None))
         added += 1
-    if added:
+    if added or only:
+        # With ``only`` the keys are recorded as offered even if nothing was added (for example
+        # because a rule with the same name exists), so the worker does not retry every cycle.
         audit.record(
             db,
             organization_id=organization_id,
             action="rule.seed_defaults",
             target_type="detection_rule",
-            details={"added": added},
+            details={"added": added, "keys": sorted(only) if only else added_keys},
         )
     db.commit()
     return added

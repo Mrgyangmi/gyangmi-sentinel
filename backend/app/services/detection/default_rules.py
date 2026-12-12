@@ -227,4 +227,127 @@ DEFAULT_RULES: list[dict[str, Any]] = [
             "min_history_events": 3,
         },
     },
+    # ---- Phase 05: endpoints and network sensors
+    {
+        "builtin_key": "endpoint-agent-offline",
+        "name": "Endpoint agent stopped reporting",
+        "description": "An enrolled agent has not sent a heartbeat within the policy's offline "
+        "limit. Usually a shutdown or network problem; on a server that should always run, "
+        "check whether the agent was stopped on purpose.",
+        "severity": "medium",
+        "risk_score": 40,
+        "definition": {
+            "type": "match",
+            "selection": {
+                "datasets": ["agent.status"],
+                "all": [{"field": "event.action", "op": "eq", "value": "endpoint-offline"}],
+            },
+            "group_by": ["host.name"],
+        },
+    },
+    {
+        "builtin_key": "fim-critical-file-changed",
+        "name": "Critical system file changed",
+        "description": "File integrity monitoring saw a change to an account, sudo, SSH or cron "
+        "file. Expected during planned administration; otherwise check who changed it.",
+        "severity": "high",
+        "risk_score": 70,
+        "definition": {
+            "type": "match",
+            "selection": {
+                "datasets": ["agent.fim"],
+                "any": [
+                    {
+                        "field": "file.path",
+                        "op": "in",
+                        "value": [
+                            "/etc/passwd",
+                            "/etc/shadow",
+                            "/etc/group",
+                            "/etc/sudoers",
+                            "/etc/ssh/sshd_config",
+                            "/etc/crontab",
+                        ],
+                    },
+                    {"field": "file.path", "op": "prefix", "value": "/etc/sudoers.d/"},
+                    {"field": "file.path", "op": "prefix", "value": "/etc/cron.d/"},
+                ],
+            },
+            "group_by": ["host.name", "file.path"],
+        },
+    },  # fmt: skip
+    {
+        "builtin_key": "ids-suricata-high",
+        "name": "Network IDS alert (Suricata, high severity)",
+        "description": "Suricata raised a severity 1 alert. The signature describes a pattern, not "
+        "a confirmed compromise: check the flow, the hosts involved and the signature details.",
+        "severity": "high",
+        "risk_score": 70,
+        "definition": {
+            "type": "match",
+            "selection": {
+                "datasets": ["suricata"],
+                "all": [
+                    {"field": "event.kind", "op": "eq", "value": "alert"},
+                    {"field": "event.severity", "op": "lte", "value": 1},
+                ],
+            },
+            "group_by": ["rule.name", "source.ip", "destination.ip"],
+        },
+    },
+    {
+        "builtin_key": "ids-suricata-medium",
+        "name": "Network IDS alert (Suricata, medium severity)",
+        "description": "Suricata raised a severity 2 alert (often policy or reconnaissance "
+        "signatures).",
+        "severity": "medium",
+        "risk_score": 45,
+        "definition": {
+            "type": "match",
+            "selection": {
+                "datasets": ["suricata"],
+                "all": [
+                    {"field": "event.kind", "op": "eq", "value": "alert"},
+                    {"field": "event.severity", "op": "eq", "value": 2},
+                ],
+            },
+            "group_by": ["rule.name", "source.ip", "destination.ip"],
+        },
+    },
+    {
+        "builtin_key": "ids-zeek-notice",
+        "name": "Zeek notice",
+        "description": "Zeek raised a notice (for example a scan or an invalid certificate).",
+        "severity": "medium",
+        "risk_score": 40,
+        "definition": {
+            "type": "match",
+            "selection": {
+                "datasets": ["zeek"],
+                "all": [{"field": "event.kind", "op": "eq", "value": "alert"}],
+            },
+            "group_by": ["rule.name", "source.ip"],
+        },
+    },
+    {
+        "builtin_key": "dns-many-failed-lookups",
+        "name": "Many failed DNS lookups from one host",
+        "description": "Twenty or more different names returned NXDOMAIN for one client within 10 "
+        "minutes. Can indicate malware trying generated domains, or a misconfigured service.",
+        "severity": "medium",
+        "risk_score": 45,
+        "definition": {
+            "type": "threshold",
+            "selection": {
+                "all": [
+                    {"field": "dns.response_code", "op": "eq", "value": "NXDOMAIN"},
+                    {"field": "source.ip", "op": "exists"},
+                ],
+            },
+            "group_by": ["source.ip"],
+            "threshold": 20,
+            "window_minutes": 10,
+            "distinct_field": "dns.question.name",
+        },
+    },
 ]

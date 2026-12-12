@@ -9,7 +9,7 @@ from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
-from app.core.middleware import RequestContextMiddleware
+from app.core.middleware import BodySizeLimitMiddleware, RequestContextMiddleware
 
 
 def create_app() -> FastAPI:
@@ -32,6 +32,8 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
     )
+    # Outermost: refuse oversized bodies before anything reads them (ingest limit + headroom).
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.ingest_max_body_bytes + 65536)
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(api_router)

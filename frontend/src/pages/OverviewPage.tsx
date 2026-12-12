@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { SEVERITIES, SeverityBadge, StatusBadge } from "../components/alerts";
 import { BarList, Histogram } from "../components/charts";
+import { Panel, Tile, formatBytes } from "../components/panels";
 import { Badge, ErrorState, PageHeader, Spinner, inputClass } from "../components/ui";
 import { apiRequest } from "../lib/api";
 import { errorMessage, formatDateTime } from "../lib/format";
@@ -39,34 +39,6 @@ export function formatChange(current: number, previous: number): string {
   const pct = Math.round(((current - previous) / previous) * 100);
   if (pct === 0) return "same as previous period";
   return `${pct > 0 ? "+" : ""}${pct}% vs previous period`;
-}
-
-function Panel({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
-  return (
-    <section className="rounded-lg border border-slate-800 bg-slate-900 p-4" aria-label={title}>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-medium text-slate-300">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function Tile({ label, value, note, to }: { label: string; value: ReactNode; note?: string; to?: string }) {
-  const body = (
-    <>
-      <div className="text-xs text-slate-400">{label}</div>
-      <div className="mt-1 text-2xl font-semibold text-slate-100">{value}</div>
-      {note && <div className="mt-1 text-xs text-slate-500">{note}</div>}
-    </>
-  );
-  const cls = "block rounded-lg border border-slate-800 bg-slate-900 p-4";
-  return to ? (
-    <Link to={to} className={`${cls} hover:border-slate-600`}>{body}</Link>
-  ) : (
-    <div className={cls}>{body}</div>
-  );
 }
 
 function HealthRow({ name, state }: { name: string; state: string }) {
@@ -230,6 +202,41 @@ export function OverviewPage() {
               </Panel>
             )}
           </div>
+
+          {(data.endpoints || data.network) && (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {data.endpoints && (
+                <Panel title="Endpoints" action={<Link className="text-xs text-sky-400 hover:text-sky-300" to="/endpoints">Endpoint Inventory</Link>}>
+                  {data.endpoints.total === 0 ? (
+                    <p className="text-sm text-slate-500">No endpoints enrolled yet.</p>
+                  ) : (
+                    <dl className="grid grid-cols-4 gap-2 text-sm">
+                      <div><dt className="text-xs text-slate-500">Enrolled</dt><dd className="text-slate-200">{data.endpoints.total}</dd></div>
+                      <div><dt className="text-xs text-slate-500">Online</dt><dd className="text-slate-200">{data.endpoints.online}</dd></div>
+                      <div><dt className="text-xs text-slate-500">Offline</dt><dd className={data.endpoints.offline ? "text-amber-300" : "text-slate-200"}>{data.endpoints.offline}</dd></div>
+                      <div><dt className="text-xs text-slate-500">Revoked</dt><dd className="text-slate-200">{data.endpoints.revoked}</dd></div>
+                    </dl>
+                  )}
+                </Panel>
+              )}
+              {data.network && (
+                <Panel title="Network" action={<Link className="text-xs text-sky-400 hover:text-sky-300" to="/network">Network Monitoring</Link>}>
+                  <dl className="grid grid-cols-4 gap-2 text-sm">
+                    <div><dt className="text-xs text-slate-500">Events</dt><dd className="text-slate-200">{data.network.events.toLocaleString()}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Traffic</dt><dd className="text-slate-200">{formatBytes(data.network.bytes)}</dd></div>
+                    <div><dt className="text-xs text-slate-500">IDS alerts</dt><dd className="text-slate-200">{data.network.ids_alerts.toLocaleString()}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Failed DNS</dt><dd className="text-slate-200">{data.network.dns_failed.toLocaleString()}</dd></div>
+                  </dl>
+                  {Object.keys(data.network.top_signatures).length > 0 && (
+                    <>
+                      <h3 className="mt-3 mb-1 text-xs font-medium text-slate-400">Top IDS signatures</h3>
+                      <BarList data={data.network.top_signatures} />
+                    </>
+                  )}
+                </Panel>
+              )}
+            </div>
+          )}
 
           <div className="grid gap-4 lg:grid-cols-2">
             {data.collection && (

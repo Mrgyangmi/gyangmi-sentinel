@@ -167,13 +167,22 @@ Permissions added: `sources:read` (admin, analyst, viewer) and `sources:write` (
 The planned `alert_assignments` table was replaced by `alerts.assignee_id` plus `alert_history`
 entries. Rule permissions (`rules:read/write`, `alerts:read/write`) already existed from Phase 01.
 
+## 3d. Phase 05 tables (implemented, migration 0004)
+
+| Table | Columns | Rules |
+|---|---|---|
+| agent_enrollment_tokens | name, token_prefix, token_hash, expires_at, max_uses, uses, revoked_at, created_by | token stored as SHA-256 only; state is active/used/expired/revoked |
+| endpoints | hostname, display_name, os_family, os_name, os_version, kernel_version, architecture, agent_version, ip_addresses (JSONB), last_remote_ip, boot_time, metrics (JSONB), tags, status (active/revoked), is_online, last_seen_at, went_offline_at, key_prefix, key_hash, log_source_id (unique), enrollment_token_id, enrolled_at, dropped_events, revoked_at | agent key stored as SHA-256 only; one `agent` log source per endpoint, created at enrollment; the revoke reason is kept in the audit log |
+| agent_policies | version, heartbeat_seconds, offline_after_seconds, log_files (JSONB), fim_paths (JSONB), fim_interval_seconds, process_interval_seconds, updated_by | one per organization, created with defaults on first use; version increases on every change |
+
+`log_sources.source_type` now also allows `zeek`, `suricata` and `agent` (agent sources cannot be
+created by hand and never get a source key). Zeek and Suricata sensors are ordinary log sources,
+so the planned `network_sensors` table was not needed.
+
 ## 4. Planned tables (later phases)
 
 | Table | Phase | Key columns |
 |---|---|---|
-| endpoints | 05 | org, hostname, os, os_version, agent_version, ip, status, last_seen_at, credential_hash |
-| agent_enrollments | 05 | org, token_hash, created_by, expires_at, used_at, endpoint_id |
-| network_sensors | 05 | org, name, type (zeek/suricata), last_seen_at |
 | incidents | 06 | org, title, classification, severity, status, assignee_id, opened_at, closed_at, resolution |
 | incident_alerts | 06 | incident_id, alert_id |
 | incident_notes | 06 | incident_id, author_id, body, created_at (immutable; edits create new versions) |

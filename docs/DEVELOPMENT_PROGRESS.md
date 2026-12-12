@@ -66,28 +66,49 @@ Last updated: 2026-12-12
 | Mean time to acknowledge / resolve; oldest open alert; silent sources; failing rules; worker heartbeat | Done |
 | Overview page is the landing page; every card links to the filtered Log Explorer or Alerts Center | Done |
 | Tests: 118 backend, 13 unit, 10 browser end-to-end | Done (see TEST_RESULTS.md) |
-| Endpoint, network and incident cards | Added with Phases 05 and 06 |
+| Endpoint and network cards | Done in Phase 05; incident cards follow Phase 06 |
+
+## Phase 05 — Endpoint and Network Monitoring (done)
+
+| Step | Status |
+|---|---|
+| Migration 0004: `agent_enrollment_tokens`, `endpoints`, `agent_policies`; source types zeek, suricata, agent | Done (upgrade/downgrade/upgrade tested, `alembic check` clean) |
+| One-time enrollment tokens (hashed, expiry, max uses, revoke); per-endpoint agent keys (hashed) | Done |
+| Agent API: enroll, heartbeat (inventory, metrics, policy), events (log lines, file integrity, processes) | Done |
+| Host identity pinned by the server; agents cannot send status events or use another endpoint's identity | Done |
+| Offline detection in the worker, online/offline/enrolled/revoked status events, revoke | Done |
+| Versioned agent policy per organization (log files, watched paths, intervals) | Done |
+| Zeek (conn, dns, http, ssl, notice) and Suricata eve.json (alert, dns, http, tls, flow) normalizers | Done |
+| Network overview API (traffic, top talkers, ports, DNS, TLS, IDS signatures) | Done |
+| 6 new built-in rules (agent offline, critical file changed, Suricata high/medium, Zeek notice, many failed DNS lookups); offered once per key to existing organizations | Done |
+| Request body size limit for every API route (before parsing) | Done |
+| Rust agent `gyangmi-agent` (enroll, run, status): log tailing with rotation handling, file integrity (SHA-256), new processes, disk queue, backoff, revoke handling | Done (Linux; macOS partly, see limitations) |
+| Hardened systemd unit; CI job (fmt, clippy, test, release build) | Done (CI not yet run: repo not pushed) |
+| UI: Endpoint Inventory (list, details, revoke, tokens shown once with the exact command, policy editor), Network Monitoring, overview cards | Done |
+| Tests: 142 backend, 18 agent, 17 unit, 12 browser end-to-end; agent tested live against the server | Done (see TEST_RESULTS.md) |
+| Owner tests on Mac | In the consolidated test guide at the end of Phase 09 |
 
 ## Module status
 
 | Module | Backend | Frontend | Tests | Docs |
 |---|---|---|---|---|
 | 09 User and Access Management | Done | Done | Done | Done |
-| 02 Log Management (agent collection arrives in Phase 05) | Done | Done | Done | Done |
-| 01 Security Dashboard (endpoint/network/incident cards follow their phases) | Done | Done | Done | Done |
+| 02 Log Management (uploads and agent collection) | Done | Done | Done | Done |
+| 01 Security Dashboard (incident cards follow Phase 06) | Done | Done | Done | Done |
 | 03 Detection Engine | Done | Done | Done | Done |
 | 04 Alert Management | Done | Done | Done | Done |
+| 05 Network Monitoring (Zeek, Suricata) | Done | Done | Done | Done |
+| 06 Endpoint Monitoring (Rust agent) | Done | Done | Done | Done |
 | All other modules | Not started | Not started | — | Designed in blueprint |
 
 ## Next implementation task
 
-**Phase 05 — Endpoint and network monitoring.** Rust agent with one-time enrollment tokens and
-per-endpoint credentials (Linux first), heartbeat and inventory, offline detection; Zeek and
-Suricata log ingestion from lab captures; Endpoint Inventory and Network Monitoring pages.
+**Phase 06 — Incidents and threat intelligence.** Incident records that group alerts, with
+timeline, notes, evidence (hashed, chain of custody) and status workflow; threat indicator
+management with source, confidence and expiry, feed import, and matching against events.
 
 ## Remaining tasks (high level)
 
-- Phase 05 endpoint (Rust agent) and network (Zeek, Suricata) monitoring
 - Phase 06 incidents and threat intelligence
 - Phase 07 MITRE ATT&CK
 - Phase 08 response and reports

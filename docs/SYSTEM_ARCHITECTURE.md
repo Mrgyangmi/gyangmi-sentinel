@@ -97,6 +97,24 @@ flowchart TD
    PostgreSQL with evidence (event IDs, group values, rule version). Suppressions, notifications
    and escalation run in the same cycle. (Implemented in Phase 03.)
 
+### Endpoint agent path (Phase 05)
+
+The Rust agent enrolls once with a one-time token (`POST /api/v1/agents/enroll`) and receives
+its own key, stored hashed on the server and with 0600 permissions on the endpoint. It sends a
+heartbeat (inventory, metrics) and receives the organization's agent policy in reply, then posts
+log lines, file-integrity changes and new processes to `/api/v1/agents/events`. The server writes
+them through the same pipeline under the endpoint's own `agent` log source and overwrites
+`host` with the enrolled hostname, so an agent cannot report for another machine. The worker
+marks endpoints offline when heartbeats stop and writes status events that rules can use. The
+agent never executes commands from the server; response actions (Phase 08) are separate and
+require analyst approval.
+
+### Network sensors (Phase 05)
+
+Zeek and Suricata run on a network the owner is authorized to monitor. Their JSON logs reach
+the ingest API as `zeek` or `suricata` sources (upload with a source key, or tailed by the
+agent). Only metadata is stored; packet payloads are not indexed.
+
 ## 4. Authentication and authorization flow
 
 ```mermaid

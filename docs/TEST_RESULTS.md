@@ -2,6 +2,26 @@
 
 Only results from commands that were actually executed are recorded here.
 
+## 2026-12-12 — Phase 05 (Endpoint and Network Monitoring)
+
+| Item | Value |
+|---|---|
+| Backend | `SENTINEL_REQUIRE_ES=1 SENTINEL_REQUIRE_REDIS=1 pytest -W error` → **142 passed** (24 new endpoint/network tests); `ruff check` clean; `pip-audit` → no known vulnerabilities |
+| Migration 0004 | upgrade → downgrade to 0003 → upgrade, `alembic check` → no changes |
+| Agent (Rust 1.97) | `cargo fmt --check`, `cargo clippy --all-targets -D warnings` clean; `cargo test` → **18 passed**; `cargo build --release` OK; `cargo audit` → no warnings (chrono was replaced after it was reported unmaintained) |
+| Agent live test | Against the backend in Docker, directly and through the nginx proxy: enroll (plain http refused without `--allow-http`, token reuse refused), 7 log lines (6 accepted, 1 unparseable line reported), file created/modified events with SHA-256, new `sleep` processes reported once, heartbeat metrics, brute-force and "login after failures" alerts raised by the worker from agent logs, revoke → agent exits with code 2; 2,897 lines sent in size-bounded batches of 500 through the proxy |
+| Frontend | lint clean, typecheck clean, `npm test` → **17 passed**, build OK (JS 457 kB, 135 kB gzip), `npm audit` → 0 vulnerabilities |
+| E2E vs dev server | **12 passed** |
+| E2E vs Docker stack | `E2E_BASE_URL=http://localhost:8080` → **12 passed** |
+| Bugs found | Agent: copy-truncated log files that grew past the old offset were read mid-line (now detected by a fingerprint of the first bytes); process count was always 0. Backend: an agent log source could be created by hand or given a source key (now refused); request bodies were not size-limited before parsing on JSON routes (now limited globally). E2E: alert test lines used a fixed 10:00 time and a small address pool (now current time and a per-run host filter). |
+
+Endpoint/network tests cover: Zeek and Suricata normalizers and rejections, agent normalizer
+(log, fim, process; status refused from agents), token lifecycle (single use, expiry, revoke,
+permissions), heartbeat and policy, policy validation, agent events stored under the enrolled
+host, alerts from agent events, offline and recovery events, revoke, tenant isolation, network
+overview, network rules, built-in rules offered to existing organizations, dashboard sections,
+oversized bodies refused, agent sources protected.
+
 ## 2026-12-12 — Phase 04 (Security Overview)
 
 | Item | Value |

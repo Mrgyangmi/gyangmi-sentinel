@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from app.db.session import SessionLocal
 from app.models import Alert, DetectionRule, Notification
 from app.schemas.detection import parse_definition
+from app.services.detection.default_rules import DEFAULT_RULES
 from app.services.detection.engine import find_sequence
 from app.services.detection.rules import seed_default_rules
 from app.services.detection.runner import ensure_defaults_seeded, run_cycle
@@ -185,7 +186,7 @@ def test_default_rules_on_sample_logs(client, admin_headers, org_admin, es):
         ingest(client, win["api_key"], sample_events("windows_security.ndjson")).status_code == 202
     )
     with SessionLocal() as db:
-        assert seed_default_rules(db, org) == 11
+        assert seed_default_rules(db, org) == len(DEFAULT_RULES)
         assert seed_default_rules(db, org) == 0  # idempotent
         assert ensure_defaults_seeded(db) == 0  # marker found in the audit log
 

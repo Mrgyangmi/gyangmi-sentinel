@@ -64,6 +64,7 @@ def build_document(
     raw_text: str,
     labels: dict[str, str] | None,
     ingested: datetime,
+    agent: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Convert a normalized event into the stored document (ECS-aligned)."""
     raw_hash = sha256_hex(raw_text)
@@ -75,14 +76,14 @@ def build_document(
         "message": redact(n.message)[: get_settings().ingest_max_message_bytes],
         "event": {
             "id": event_id,
-            "kind": "event",
+            "kind": n.kind or "event",
             "category": n.category,
             "type": n.type,
             "action": n.action,
             "outcome": n.outcome,
             "code": n.code,
             "severity": n.severity,
-            "dataset": source.source_type,
+            "dataset": n.dataset or source.source_type,
             "ingested": ingested.isoformat(),
             "original_timestamp": n.original_timestamp,
             "dataset_origin": origin,
@@ -114,7 +115,20 @@ def build_document(
     }
     if n.extra:
         doc["sentinel"] = redact_value(n.extra)
+    if n.ecs:
+        _merge(doc, redact_value(n.ecs))
+    if agent:
+        doc["agent"] = agent
     return _prune(doc)
+
+
+def _merge(target: dict[str, Any], extra: dict[str, Any]) -> None:
+    """Deep-merge ECS fields; values already set by the normalizer's core fields win."""
+    for key, value in extra.items():
+        if isinstance(value, dict) and isinstance(target.get(key), dict):
+            _merge(target[key], value)
+        elif target.get(key) is None:
+            target[key] = value
 
 
 def _prune(value: Any) -> Any:
@@ -169,7 +183,12 @@ def _store(docs: list[tuple[str, dict[str, Any]]]) -> tuple[int, int, dict[str, 
     ) from last_error
 
 
-def ingest(db: Session, source: LogSource, raw_events: list[dict[str, Any]]) -> IngestResult:
+def ingest(
+    db: Session,
+    source: LogSource,
+    raw_events: list[dict[str, Any]],
+    agent: dict[str, Any] | None = None,
+) -> IngestResult:
     started = time.monotonic()
     settings = get_settings()
     now = datetime.now(UTC)
@@ -218,6 +237,7 @@ def ingest(db: Session, source: LogSource, raw_events: list[dict[str, Any]]) -> 
             raw_text=raw_text,
             labels=raw.labels,
             ingested=now,
+            agent=agent,
         )
         event_id = doc["event"]["id"]
         if event_id in positions:  # duplicate inside the same batch

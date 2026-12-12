@@ -3,11 +3,12 @@
 **An open-source, modular, Python and Rust based Security Information and Event Management
 (SIEM) and security monitoring platform.**
 
-> Status: **Phase 04 — Security Overview (v0.4.0).** Authentication, MFA, role-based access
-> control, user management, audit logging, log sources, ingestion and normalization of six log
-> types into Elasticsearch, event search, versioned detection rules, a detection worker, alert
-> triage and the Security Overview dashboard are implemented and tested, with a React UI.
-> Endpoint and network monitoring come next. Not production ready.
+> Status: **Phase 05 — Endpoint and Network Monitoring (v0.5.0).** Authentication, MFA,
+> role-based access control, user management, audit logging, log ingestion and normalization
+> (eight log types including Zeek and Suricata) into Elasticsearch, event search, versioned
+> detection rules, a detection worker, alert triage, the Security Overview, a Rust endpoint agent
+> with Endpoint Inventory, and Network Monitoring are implemented and tested, with a React UI.
+> Incidents and threat intelligence come next. Not production ready.
 > See [Development progress](docs/DEVELOPMENT_PROGRESS.md).
 
 ## What it does (target for v1.0)
@@ -20,11 +21,11 @@ response playbooks, and produces reports and audit evidence.
 | # | Module | Status |
 |---|---|---|
 | 01 | Security Dashboard | **Implemented** (trends, alert queue health, rule and collection health, system health) |
-| 02 | Log Management | **Implemented** (ingest API, 6 normalizers, Log Explorer, Security Events) |
-| 03 | Threat Detection Engine | **Implemented** (4 rule types, 11 built-in rules, dry-run testing, versions) |
+| 02 | Log Management | **Implemented** (ingest API, 8 log types, agent collection, Log Explorer, Security Events) |
+| 03 | Threat Detection Engine | **Implemented** (4 rule types, 17 built-in rules, dry-run testing, versions) |
 | 04 | Alert Management | **Implemented** (dedup, triage, suppressions, notifications, escalation) |
-| 05 | Network Monitoring (Zeek, Suricata) | Planned (Phase 05) |
-| 06 | Endpoint Monitoring (Rust agent) | Planned (Phase 05) |
+| 05 | Network Monitoring (Zeek, Suricata) | **Implemented** (Zeek and Suricata JSON, traffic, DNS, TLS, IDS views, network rules) |
+| 06 | Endpoint Monitoring (Rust agent) | **Implemented** (enrollment, inventory, health, logs, file integrity, processes, revoke) |
 | 07 | Incident Management | Planned (Phase 06) |
 | 08 | Threat Intelligence | Planned (Phase 06) |
 | 09 | User and Access Management | **Implemented** (API + UI) |
@@ -61,6 +62,8 @@ Elasticsearch 9 · Redis 8 · Docker Compose · GitHub Actions. Planned: Rust ag
 | ![Security events](docs/screenshots/security-events.png) | ![Log explorer](docs/screenshots/log-explorer-search.png) |
 | **Alerts Center** | **Detection Rules** |
 | ![Alert details](docs/screenshots/alert-details.png) | ![Detection rules](docs/screenshots/detection-rules.png) |
+| **Endpoint Inventory** | **Network Monitoring** (synthetic sample data) |
+| ![Endpoint details](docs/screenshots/endpoint-details.png) | ![Network monitoring](docs/screenshots/network-monitoring.png) |
 | **Login** | **User management** |
 | ![Login](docs/screenshots/login.png) | ![User management](docs/screenshots/user-management.png) |
 

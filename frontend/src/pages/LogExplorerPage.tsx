@@ -38,6 +38,8 @@ export const SOURCE_TYPES = [
   { id: "json_app", label: "Application JSON logs" },
   { id: "firewall", label: "Firewall (iptables / nftables / UFW)" },
   { id: "postgresql", label: "PostgreSQL server log" },
+  { id: "zeek", label: "Zeek network logs (JSON)" },
+  { id: "suricata", label: "Suricata eve.json" },
 ];
 
 // ------------------------------------------------------------------ Search
@@ -150,6 +152,8 @@ const SAMPLE_FILES: Record<string, string> = {
   json_app: "app.ndjson",
   firewall: "firewall.log",
   postgresql: "postgresql.log",
+  zeek: "zeek.log",
+  suricata: "suricata_eve.log",
 };
 
 function KeyReveal({ source, onClose }: { source: LogSourceWithKey; onClose: () => void }) {
@@ -237,7 +241,9 @@ function SourceActions({ source }: { source: LogSource }) {
         <Button variant="ghost" loading={verify.isPending} onClick={() => verify.mutate()}><ShieldCheck className="h-4 w-4" /> Verify</Button>
         {can("sources:write") && (
           <>
-            <Button variant="ghost" loading={rotate.isPending} onClick={() => rotate.mutate()}><KeyRound className="h-4 w-4" /> Rotate key</Button>
+            {source.source_type !== "agent" && (
+              <Button variant="ghost" loading={rotate.isPending} onClick={() => rotate.mutate()}><KeyRound className="h-4 w-4" /> Rotate key</Button>
+            )}
             <Button variant="ghost" loading={retention.isPending} onClick={() => retention.mutate()}>Apply retention</Button>
             <Button variant="ghost" loading={toggle.isPending} onClick={() => toggle.mutate()}>{source.is_active ? "Disable" : "Enable"}</Button>
           </>

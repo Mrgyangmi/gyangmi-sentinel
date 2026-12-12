@@ -354,5 +354,110 @@ export interface Overview {
     silent_sources: { source_id: string; name: string; source_type: string; last_seen_at: string | null }[];
   } | null;
   system: { checks: Record<string, string>; worker_last_run_at: string | null };
+  endpoints: { total: number; online: number; offline: number; revoked: number } | null;
+  network: { events: number; bytes: number; ids_alerts: number; dns_failed: number; top_signatures: Record<string, number> } | null;
   unavailable: string[];
+}
+
+export type EndpointState = "online" | "offline" | "revoked";
+
+export interface EndpointMetrics {
+  cpu_percent?: number;
+  memory_total_bytes?: number;
+  memory_used_bytes?: number;
+  disk_total_bytes?: number;
+  disk_used_bytes?: number;
+  uptime_seconds?: number;
+  process_count?: number;
+  load_1m?: number;
+}
+
+export interface Endpoint {
+  id: string;
+  hostname: string;
+  display_name: string | null;
+  os_family: string;
+  os_name: string | null;
+  os_version: string | null;
+  kernel_version: string | null;
+  architecture: string | null;
+  agent_version: string | null;
+  ip_addresses: string[];
+  last_remote_ip: string | null;
+  boot_time: string | null;
+  metrics: EndpointMetrics;
+  tags: string[];
+  state: EndpointState;
+  enrolled_at: string;
+  last_seen_at: string | null;
+  went_offline_at: string | null;
+  revoked_at: string | null;
+  key_prefix: string;
+  log_source_id: string;
+  dropped_events: number;
+}
+
+export interface EndpointSummary {
+  total: number;
+  online: number;
+  offline: number;
+  revoked: number;
+}
+
+export interface EnrollmentToken {
+  id: string;
+  name: string;
+  token_prefix: string;
+  expires_at: string;
+  max_uses: number;
+  uses: number;
+  revoked_at: string | null;
+  created_at: string;
+  state: "active" | "used" | "expired" | "revoked";
+}
+
+export interface EnrollmentTokenCreated extends EnrollmentToken {
+  token: string;
+}
+
+export interface AgentLogFile {
+  path: string;
+  log_type: string;
+}
+
+export interface AgentPolicy {
+  version: number;
+  heartbeat_seconds: number;
+  offline_after_seconds: number;
+  log_files: AgentLogFile[];
+  fim_paths: string[];
+  fim_interval_seconds: number;
+  process_interval_seconds: number;
+  updated_at: string;
+}
+
+export interface NetworkOverview {
+  range: "1h" | "24h" | "7d" | "30d";
+  start: string;
+  end: string;
+  interval: string;
+  events: number;
+  bytes: number;
+  blocked: number;
+  dns_queries: number;
+  dns_failed: number;
+  ids_alerts: number;
+  histogram: { timestamp: string; count: number }[];
+  ids_histogram: { timestamp: string; count: number }[];
+  by_dataset: Record<string, number>;
+  protocols: Record<string, number>;
+  transports: Record<string, number>;
+  top_talkers_bytes: Record<string, number>;
+  top_sources: Record<string, number>;
+  top_destinations: Record<string, number>;
+  top_ports: Record<string, number>;
+  top_domains: Record<string, number>;
+  ids_signatures: Record<string, number>;
+  ids_by_severity: Record<string, number>;
+  tls_server_names: Record<string, number>;
 }

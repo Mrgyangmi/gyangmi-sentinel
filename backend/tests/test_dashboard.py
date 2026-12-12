@@ -9,12 +9,14 @@ from sqlalchemy import select, text, update
 from app.db.session import SessionLocal
 from app.models import Alert, DetectionRule, LogSource
 from app.services import bootstrap
+from app.services.detection.default_rules import DEFAULT_RULES
 from app.services.detection.rules import seed_default_rules
 from app.services.detection.runner import run_cycle
 from tests.conftest import ADMIN_PASSWORD, USER_PASSWORD, auth_headers, create_source, create_user
 from tests.conftest import ingest as ship
 
 URL = "/api/v1/dashboard/overview"
+N_RULES = len(DEFAULT_RULES)
 
 
 @pytest.fixture(autouse=True)
@@ -107,7 +109,7 @@ def test_overview_reflects_real_activity(client, admin_headers, org_admin, es):
     assert "Repeated authentication failures from one source" in names
     assert all(r["id"] != brute["id"] for r in al["recent"])  # resolved: not open
 
-    assert body["rules"]["total"] == 11 and body["rules"]["enabled"] == 11
+    assert body["rules"]["total"] == N_RULES and body["rules"]["enabled"] == N_RULES
     assert body["rules"]["failing"] == 0 and body["rules"]["never_run"] == 0
     col = body["collection"]
     assert col["sources_active"] == 1 and col["sources_silent"] == 0
@@ -138,7 +140,7 @@ def test_sections_follow_permissions(client, admin_headers, org_admin, es):
     viewer = auth_headers(client, "viewer@lab.example.com", USER_PASSWORD)
     body = client.get(URL, headers=viewer).json()
     assert body["events"]["total"] == 7 and body["alerts"]["created"] >= 1
-    assert body["rules"]["total"] == 11 and body["collection"]["sources_total"] == 1
+    assert body["rules"]["total"] == N_RULES and body["collection"]["sources_total"] == 1
 
 
 def test_tenant_isolation(client, admin_headers, org_admin, es):
@@ -198,7 +200,7 @@ def test_event_store_failure_keeps_other_sections(client, admin_headers, org_adm
         seed_default_rules(db, org_admin["org_id"])
     body = client.get(URL, headers=admin_headers).json()
     assert body["events"] is None and body["unavailable"] == ["events"]
-    assert body["rules"]["total"] == 11 and body["alerts"]["created"] == 0
+    assert body["rules"]["total"] == N_RULES and body["alerts"]["created"] == 0
 
 
 def test_alert_counts_use_creation_time(client, admin_headers, org_admin, es):

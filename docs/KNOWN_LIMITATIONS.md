@@ -73,8 +73,29 @@ Honest list of what is not done or not yet hardened. Updated every phase.
 
 1. **The overview is computed on every request** (no cache). It refreshes every 30 seconds per
    open browser tab; fine for a lab, measure before large deployments.
-2. **Endpoint, network and incident cards are not on the overview yet.** They are added when
-   those modules exist (Phases 05 and 06).
+2. **Incident cards are not on the overview yet.** They are added with Phase 06.
 3. **"Silent source" means no events for 24 hours.** The threshold is fixed, not per source.
 4. **Mean times are averages of alerts created in the range**, so a few very old alerts can
    skew them; medians are not computed.
+
+## Phase 05
+
+1. **The agent targets Linux.** On macOS it reports inventory, metrics, processes and file
+   integrity, and tails plain-text logs, but macOS keeps most system logs in the unified log,
+   which the agent does not read. Windows is not supported yet.
+2. **Log lines can be missed** if a file is written and rotated away between two polls (2 s),
+   and a line longer than 32 KiB is cut.
+3. **The first process snapshot after start is a baseline** and is not reported; processes that
+   start and exit between two snapshots (default 60 s) are not seen. This is metadata polling,
+   not kernel auditing (auditd/eBPF are not used).
+4. **File integrity is periodic scanning** (default every 5 minutes, at most 20,000 files, depth
+   8, hashes up to 50 MB), not real-time. Symbolic links are not followed.
+5. **The agent queues at most 50,000 events on disk.** Older events are dropped when it is full,
+   and the count is shown on the endpoint.
+6. **Plain http between agent and server is allowed only with `--allow-http`** for a lab on a
+   trusted network. Production needs https (deployment guide in Phase 09).
+7. **Zeek and Suricata are not installed or run by Gyangmi Sentinel.** You run them on a network
+   you own or are authorized to monitor and send their JSON logs (upload or agent). No packet
+   contents are stored; Suricata `payload` fields are not indexed.
+8. **Zeek logs must be JSON** (`LogAscii::use_json=T`); the tab-separated format is not parsed.
+9. **An IDS alert is a signature match**, not proof of compromise.

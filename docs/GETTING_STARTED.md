@@ -85,7 +85,7 @@ docker compose exec backend python -m app.cli bootstrap \
   --org-name "Gyangmi Lab" --org-slug gyangmi-lab \
   --email admin@example.com --name "Lab Admin"
 # You will be asked for a password: 12+ chars with upper, lower, digit and symbol.
-# It also adds the 11 built-in detection rules.
+# It also adds the 17 built-in detection rules.
 ```
 
 The `worker` service runs the detection rules every 30 seconds. Check it with
@@ -125,6 +125,40 @@ About 40 seconds after shipping, open **Alerts Center**: the samples raise alert
 "Repeated authentication failures from one source" and "Security audit log cleared". Each alert
 is an indicator to review, not proof of an attack. Open one, click **Acknowledge**, add a comment,
 then **Resolve…**. Choosing *False positive* or *Benign* asks you to explain why.
+
+Network samples: create a source of type `zeek` and ship `samples/zeek.log`, and one of type
+`suricata` and ship `samples/suricata_eve.log` (both synthetic, documentation IP ranges only).
+Then open **Network Monitoring** with **Last 30 days**.
+
+### Run the endpoint agent (lab)
+
+The agent is a Rust program. Install Rust once (official installer, then open a new terminal):
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+Build it from the project folder:
+
+```bash
+cd agent
+cargo build --release
+```
+
+In the web app open **Endpoint Inventory → Enrollment tokens → Create enrollment token**. The
+page shows the token once together with the exact commands, for example:
+
+```bash
+./target/release/gyangmi-agent enroll --server http://localhost:8080 --token gse_... --allow-http
+./target/release/gyangmi-agent run
+```
+
+`--allow-http` is only for this local lab (the key would travel unencrypted on a real network).
+Leave `run` going; within 30 seconds the machine shows as **online** in Endpoint Inventory with
+its CPU, memory and disk. Stop it with Ctrl+C. Only install the agent on machines you own or are
+authorized to monitor. On macOS the agent reports processes, file integrity and metrics; most
+macOS system logs are not plain files (see KNOWN_LIMITATIONS.md). Linux servers use `sudo` and
+the systemd unit in `agent/packaging/`.
 
 E-mail notifications are optional: set the `SENTINEL_SMTP_*` lines in `.env` (see
 `.env.example`) and run `docker compose up -d` again. Without them you still get in-app

@@ -35,7 +35,7 @@ export function Layout() {
           </li>
         ))}
       </ul>
-      <div className="border-t border-slate-800 p-4 text-xs text-slate-500">v0.4.0 · Phase 04</div>
+      <div className="border-t border-slate-800 p-4 text-xs text-slate-500">v0.5.0 · Phase 05</div>
     </nav>
   );
 

@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core import security
-from app.core.errors import conflict, not_found, unauthorized
+from app.core.errors import bad_request, conflict, not_found, unauthorized
 from app.core.search import get_es, index_pattern
 from app.models import IngestionFailure, LogSource, Organization, SecurityEventBatch
 from app.schemas.common import PageParams
@@ -27,13 +27,19 @@ def _new_key() -> tuple[str, str, str]:
     return key, key[:12], security.hash_token(key)
 
 
+AGENT_SOURCE_MESSAGE = (
+    "Agent sources are created when an endpoint enrolls and use the agent's own key"
+)
+
+
 def authenticate_source(db: Session, api_key: str | None) -> LogSource:
     if not api_key or not api_key.startswith(KEY_PREFIX) or len(api_key) > 100:
         raise unauthorized("Valid source key required")
     source = db.scalar(
         select(LogSource).where(LogSource.api_key_hash == security.hash_token(api_key))
     )
-    if source is None or not source.is_active:
+    # Agent sources accept events only through the agent API (which pins the host identity).
+    if source is None or not source.is_active or source.source_type == "agent":
         raise unauthorized("Valid source key required")
     return source
 
@@ -69,6 +75,8 @@ def create_source(
     )
     if exists:
         raise conflict("A log source with this name already exists")
+    if data.source_type == "agent":
+        raise bad_request(AGENT_SOURCE_MESSAGE, "agent_source_managed")
     key, prefix, key_hash = _new_key()
     source = LogSource(
         organization_id=principal.organization_id,
@@ -111,6 +119,8 @@ def update_source(
 
 def rotate_key(db: Session, principal: Principal, source_id: uuid.UUID) -> tuple[LogSource, str]:
     source = get_source(db, principal, source_id)
+    if source.source_type == "agent":
+        raise bad_request(AGENT_SOURCE_MESSAGE, "agent_source_managed")
     key, prefix, key_hash = _new_key()
     source.api_key_prefix, source.api_key_hash = prefix, key_hash
     audit.record(

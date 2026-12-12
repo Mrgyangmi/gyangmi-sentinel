@@ -93,6 +93,21 @@ class SystemSection(BaseModel):
     worker_last_run_at: datetime | None
 
 
+class EndpointsSection(BaseModel):
+    total: int
+    online: int
+    offline: int
+    revoked: int
+
+
+class NetworkSection(BaseModel):
+    events: int
+    bytes: int
+    ids_alerts: int
+    dns_failed: int
+    top_signatures: dict[str, int]
+
+
 class Overview(BaseModel):
     range: Literal["24h", "7d", "30d"]
     start: datetime
@@ -103,5 +118,7 @@ class Overview(BaseModel):
     alerts: AlertsSection | None
     rules: RulesSection | None
     collection: CollectionSection | None
+    endpoints: EndpointsSection | None
+    network: NetworkSection | None
     system: SystemSection
     unavailable: list[str]

@@ -12,6 +12,11 @@ and private lab ranges. Host and user names are invented.
 | `app.ndjson` | `json_app` | JSON application logs (login success/failure, HTTP errors) |
 | `firewall.log` | `firewall` | UFW / iptables block and allow lines |
 | `postgresql.log` | `postgresql` | Authentication failures and connections |
+| `zeek.log` | `zeek` | Zeek JSON logs: conn, dns (including NXDOMAIN), http, ssl and a port-scan notice |
+| `suricata_eve.log` | `suricata` | Suricata EVE JSON: three alerts from invented `GYANGMI LAB` test signatures (severity 1, 2, 3), dns, http, tls, flow |
+
+Domains use reserved names (`example.com`, `example.net`, `example.org`, `.invalid`). The
+Suricata signatures are invented for the lab (SIDs 9000001–9000003); they are not real rules.
 
 Send them with the shipper (marks every event `labels.synthetic=true`):
 

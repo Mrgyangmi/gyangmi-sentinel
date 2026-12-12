@@ -19,10 +19,14 @@ from app.models.detection import (
     Notification,
     SuppressionRule,
 )
+from app.models.endpoints import AgentPolicy, Endpoint, EnrollmentToken
 from app.models.logs import IngestionFailure, LogSource, SecurityEventBatch
 from app.models.organization import Organization
 
 __all__ = [
+    "AgentPolicy",
+    "Endpoint",
+    "EnrollmentToken",
     "Alert",
     "AlertHistory",
     "DetectionExecution",

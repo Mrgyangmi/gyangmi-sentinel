@@ -9,7 +9,9 @@ from datetime import datetime
 from typing import Any
 
 from app.schemas.events import RawEvent
+from app.services.ingest.agent import normalize_agent
 from app.services.ingest.common import (
+    NormalizationError,
     Normalized,
     TimestampError,
     parse_syslog,
@@ -17,13 +19,7 @@ from app.services.ingest.common import (
     to_int,
     valid_ip,
 )
-
-
-class NormalizationError(ValueError):
-    def __init__(self, reason: str, detail: str = "") -> None:
-        super().__init__(detail or reason)
-        self.reason = reason
-        self.detail = detail
+from app.services.ingest.network import normalize_suricata, normalize_zeek
 
 
 def _timestamp(raw_value: str | None, fallback: str | None, now: datetime) -> tuple[datetime, str]:
@@ -408,4 +404,9 @@ NORMALIZERS: dict[str, Callable[[RawEvent, datetime], Normalized]] = {
     "json_app": normalize_json_app,
     "firewall": normalize_firewall,
     "postgresql": normalize_postgresql,
+    "zeek": normalize_zeek,
+    "suricata": normalize_suricata,
+    "agent": normalize_agent,
 }
+
+__all__ = ["NORMALIZERS", "NormalizationError"]

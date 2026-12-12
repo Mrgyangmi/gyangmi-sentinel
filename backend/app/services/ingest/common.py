@@ -130,6 +130,13 @@ def parse_timestamp(value: str, now: datetime | None = None) -> datetime:
     return ts.astimezone(UTC)
 
 
+class NormalizationError(ValueError):
+    def __init__(self, reason: str, detail: str = "") -> None:
+        super().__init__(detail or reason)
+        self.reason = reason
+        self.detail = detail
+
+
 @dataclass
 class Normalized:
     """Result of normalizing one raw event (before tenant/source metadata is added)."""
@@ -160,6 +167,13 @@ class Normalized:
     log_level: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
     tags: list[str] = field(default_factory=list)
+    # Overrides the source type as event.dataset (agent sources carry several log types).
+    dataset: str | None = None
+    # ECS event.kind; "alert" for IDS alerts, "event" otherwise.
+    kind: str | None = None
+    # Further ECS-aligned fields (dns, url, http, tls, rule, file, network.bytes, ...),
+    # deep-merged into the stored document.
+    ecs: dict[str, Any] = field(default_factory=dict)
 
 
 SYSLOG_RE = re.compile(

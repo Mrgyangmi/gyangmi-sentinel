@@ -31,6 +31,9 @@ SOURCE_TYPES = (
     "json_app",
     "firewall",
     "postgresql",
+    "zeek",
+    "suricata",
+    "agent",
 )
 
 

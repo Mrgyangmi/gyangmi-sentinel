@@ -22,6 +22,7 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.session import SessionLocal, engine
 from app.services.detection.runner import ensure_defaults_seeded, prune_executions, run_cycle
+from app.services.endpoints import mark_offline
 
 logger = logging.getLogger("sentinel.worker")
 LOCK_KEY = 0x5E17_1E1  # arbitrary constant shared by all workers
@@ -39,6 +40,13 @@ def run_once() -> None:
         added = ensure_defaults_seeded(db)
         if added:
             logger.info("seeded %s built-in detection rules", added)
+        try:
+            offline = mark_offline(db)
+            if offline:
+                logger.info("%s endpoint(s) stopped reporting", offline)
+        except Exception:  # noqa: BLE001 - never stop detection because of this check
+            db.rollback()
+            logger.exception("offline check failed")
         report = run_cycle(db)
     logger.info(
         "detection cycle: rules=%s failed=%s alerts_created=%s merged=%s mails=%s",

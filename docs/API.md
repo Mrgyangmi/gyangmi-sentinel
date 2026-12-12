@@ -92,6 +92,32 @@ needs `alerts:read`, `rules` needs `rules:read`, `collection` needs `sources:rea
 Elasticsearch fails, `events` is `null` and `unavailable` lists `"events"`; other sections are
 still returned.
 
+## Endpoints and network (Phase 05)
+
+Agent API (authenticated with the `X-Sentinel-Agent-Key` header, not a user token):
+
+| Method | Path | Notes |
+|---|---|---|
+| POST | `/api/v1/agents/enroll` | `{token, hostname, inventory}` → `{endpoint_id, agent_key, policy}` (201). Token is single use by default; 20/min per IP |
+| POST | `/api/v1/agents/heartbeat` | `{inventory, metrics, dropped_events}` → `{server_time, policy}`; marks the endpoint online |
+| POST | `/api/v1/agents/events` | `{events: [...]}`, at most 1000; `fields.kind` is `log` (with `log_type`, `path`), `fim` or `process`. `host` is always set by the server. 600/min per endpoint |
+
+User API:
+
+| Method | Path | Permission |
+|---|---|---|
+| GET | `/api/v1/endpoints?state=online|offline|revoked&q=` | endpoints:read |
+| GET | `/api/v1/endpoints/summary` | endpoints:read |
+| GET / PATCH | `/api/v1/endpoints/{id}` (display_name, tags) | endpoints:read / endpoints:write |
+| POST | `/api/v1/endpoints/{id}/revoke` `{reason}` | endpoints:write |
+| GET / POST | `/api/v1/endpoints/enrollment-tokens` `{name, expires_in_hours, max_uses}` (token shown once) | endpoints:write |
+| DELETE | `/api/v1/endpoints/enrollment-tokens/{id}` | endpoints:write |
+| GET / PUT | `/api/v1/endpoints/policy` | endpoints:read / endpoints:write |
+| GET | `/api/v1/network/overview?range=1h|24h|7d|30d` | network:read |
+
+The Security Overview adds `endpoints` (endpoints:read) and `network` (network:read) sections.
+Every request body is limited to the ingest limit plus 64 KiB (`413 payload_too_large`).
+
 ## Event search filters
 
 `start`, `end` (ISO 8601), `q` (text, quoted phrases allowed), `dataset`, `category`,

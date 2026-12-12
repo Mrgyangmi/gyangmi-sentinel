@@ -9,8 +9,16 @@ const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "admin@gyangmi.example.com";
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD ?? "";
 
 const runId = Date.now().toString(36);
-// A unique address per run inside 198.51.100.0/24 (TEST-NET-2).
-const attacker = `198.51.100.${(Date.now() % 200) + 20}`;
+// An address per run from the documentation ranges (TEST-NET-1/2/3). Rows are also matched on
+// this run's host name, so an address reused by an earlier run cannot change the counts.
+const TEST_NETS = ["192.0.2", "198.51.100", "203.0.113"];
+const attacker = `${TEST_NETS[Math.floor(Date.now() / 200) % 3]}.${(Date.now() % 200) + 20}`;
+
+/** "Dec 12 18:04:05": how syslog writes a time (UTC here, no year). */
+function syslogTime(d: Date): string {
+  const month = d.toLocaleString("en-US", { month: "short", timeZone: "UTC" });
+  return `${month} ${String(d.getUTCDate()).padStart(2, " ")} ${d.toISOString().slice(11, 19)}`;
+}
 
 async function signIn(page: Page) {
   await page.goto("/login");
@@ -48,7 +56,7 @@ test("brute force events raise an alert that an analyst can triage", async ({ pa
 
   const now = Date.now();
   const events = Array.from({ length: 6 }, (_, i) => ({
-    message: `Dec 12 10:00:00 e2e-host-${runId} sshd[77]: Failed password for root from ${attacker} port ${40000 + i} ssh2`,
+    message: `${syslogTime(new Date(now - (6 - i) * 1000))} e2e-host-${runId} sshd[77]: Failed password for root from ${attacker} port ${40000 + i} ssh2`,
     timestamp: new Date(now - (6 - i) * 1000).toISOString(),
     labels: { synthetic: "true" },
   }));
@@ -67,7 +75,7 @@ test("brute force events raise an alert that an analyst can triage", async ({ pa
   const drawer = page.getByRole("dialog", { name: "Alert details" });
   await expect(drawer).toContainText("not proof that an attack happened");
   await expect(drawer).toContainText("synthetic test data");
-  await expect(drawer.getByRole("row").filter({ hasText: attacker })).toHaveCount(6);
+  await expect(drawer.getByRole("row").filter({ hasText: attacker }).filter({ hasText: runId })).toHaveCount(6);
 
   await drawer.getByRole("button", { name: "Acknowledge" }).click();
   await expect(drawer).toContainText("acknowledged");
@@ -86,7 +94,7 @@ test("brute force events raise an alert that an analyst can triage", async ({ pa
   // Investigation link opens Log Explorer filtered by the source IP.
   await drawer.getByRole("link", { name: /Investigate related logs/ }).click();
   await expect(page.getByLabel("Source IP")).toHaveValue(attacker);
-  await expect(page.getByRole("row").filter({ hasText: attacker })).toHaveCount(6);
+  await expect(page.getByRole("row").filter({ hasText: attacker }).filter({ hasText: runId })).toHaveCount(6);
 });
 
 test("a rule can be tested without creating alerts", async ({ page }) => {

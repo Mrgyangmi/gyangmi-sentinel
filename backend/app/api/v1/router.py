@@ -1,6 +1,17 @@
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import alerts, audit, auth, dashboard, events, logs, rules, users
+from app.api.v1.endpoints import (
+    alerts,
+    audit,
+    auth,
+    dashboard,
+    endpoints,
+    events,
+    logs,
+    network,
+    rules,
+    users,
+)
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(auth.router)
@@ -13,3 +24,6 @@ api_router.include_router(alerts.router)
 api_router.include_router(alerts.suppressions)
 api_router.include_router(alerts.notifications)
 api_router.include_router(dashboard.router)
+api_router.include_router(endpoints.agents)
+api_router.include_router(endpoints.router)
+api_router.include_router(network.router)

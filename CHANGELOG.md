@@ -5,6 +5,20 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Phase 05 (Endpoint and Network Monitoring)
+
+- Rust endpoint agent `gyangmi-agent` (`agent/`): enroll with a one-time token, heartbeat with
+  inventory and metrics, log tailing (rotation and truncation aware), file integrity monitoring
+  with SHA-256, new-process reporting, on-disk queue with backoff, exits when revoked; systemd unit.
+- Endpoint Inventory: enrollment tokens (shown once, hashed), per-endpoint keys, online/offline
+  detection, revoke, versioned agent policy, status events.
+- Zeek (JSON) and Suricata (eve.json) log types; Network Monitoring page and API.
+- Six built-in rules: agent offline, critical file changed, Suricata high and medium alerts,
+  Zeek notice, many failed DNS lookups. New built-in rules are offered once to existing
+  organizations.
+- Overview cards for endpoints and network.
+- Request body size limit on every API route.
+
 ### Added — Phase 01 (Project Foundation)
 - Technical blueprint: specification, system architecture, database design, implementation plan.
 - FastAPI backend skeleton with settings, structured errors, request IDs, security headers,

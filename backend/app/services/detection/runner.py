@@ -17,8 +17,17 @@ from app.core.search import index_pattern
 from app.models import AuditLog, DetectionExecution, DetectionRule, Organization
 from app.schemas.detection import parse_definition
 from app.services import alerts as alert_service
+from app.services.detection.default_rules import DEFAULT_RULES
 from app.services.detection.engine import Scope, scan
 from app.services.detection.rules import seed_default_rules
+
+# Built-in rules of v0.3.0; markers written then did not list their keys.
+PHASE03_KEYS = frozenset({
+    "auth-bruteforce-source", "auth-password-spray", "auth-success-after-failures",
+    "iam-privileged-group-change", "iam-user-created", "defense-audit-log-cleared",
+    "exec-suspicious-command", "priv-sudo-failure", "auth-account-lockout",
+    "network-port-scan", "auth-new-source-for-user",
+})  # fmt: skip
 
 logger = logging.getLogger("sentinel.detection")
 
@@ -118,20 +127,25 @@ def run_rule(
 
 
 def ensure_defaults_seeded(db: Session) -> int:
-    """Seed built-in rules once per organization (e.g. organizations created before Phase 03).
+    """Offer each built-in rule to each organization once (also rules added in newer versions).
 
-    The audit record of a previous seeding is the marker, so rules an analyst renamed or
-    changed are not re-added.
+    Earlier seeding is read from the audit log, so a built-in rule an analyst renamed, changed
+    or disabled is never added a second time.
     """
-    seeded = set(
-        db.scalars(
-            select(AuditLog.organization_id).where(AuditLog.action == "rule.seed_defaults")
-        ).all()
-    )
+    offered: dict[object, set[str]] = {}
+    for org_id, details in db.execute(
+        select(AuditLog.organization_id, AuditLog.details).where(
+            AuditLog.action == "rule.seed_defaults"
+        )
+    ).all():
+        keys = (details or {}).get("keys")
+        offered.setdefault(org_id, set()).update(keys if keys is not None else PHASE03_KEYS)
+    all_keys = {r["builtin_key"] for r in DEFAULT_RULES}
     added = 0
     for org in db.scalars(select(Organization).where(Organization.is_active.is_(True))).all():
-        if org.id not in seeded:
-            added += seed_default_rules(db, org.id)
+        missing = all_keys - offered.get(org.id, set())
+        if missing:
+            added += seed_default_rules(db, org.id, only=missing)
     return added
 
 

@@ -15,6 +15,10 @@ logger = logging.getLogger("sentinel.search")
 _template_lock = threading.Lock()
 _template_ready = False
 
+_KW = {"type": "keyword"}
+_ENDPOINT = {"ip": {"type": "ip"}, "port": {"type": "integer"},
+             "bytes": {"type": "long"}, "packets": {"type": "long"}}  # fmt: skip
+
 # ECS-aligned mapping. Strings default to keyword; free text fields are explicitly text.
 EVENT_MAPPINGS: dict = {
     "dynamic": True,
@@ -45,6 +49,7 @@ EVENT_MAPPINGS: dict = {
                 "ingested": {"type": "date"},
                 "original_timestamp": {"type": "keyword"},
                 "dataset_origin": {"type": "keyword"},
+                "duration": {"type": "long"},
             }
         },
         "organization": {"properties": {"id": {"type": "keyword"}}},
@@ -62,11 +67,55 @@ EVENT_MAPPINGS: dict = {
                 "os": {"properties": {"family": {"type": "keyword"}}},
             }
         },
-        "source": {"properties": {"ip": {"type": "ip"}, "port": {"type": "integer"}}},
-        "destination": {"properties": {"ip": {"type": "ip"}, "port": {"type": "integer"}}},
+        "source": {"properties": _ENDPOINT},
+        "destination": {"properties": _ENDPOINT},
         "network": {
-            "properties": {"transport": {"type": "keyword"}, "direction": {"type": "keyword"}}
+            "properties": {
+                "transport": {"type": "keyword"},
+                "direction": {"type": "keyword"},
+                "protocol": {"type": "keyword"},
+                "community_id": {"type": "keyword"},
+                "bytes": {"type": "long"},
+                "packets": {"type": "long"},
+            }
         },
+        "dns": {
+            "properties": {
+                "question": {"properties": {"name": _KW, "type": _KW}},
+                "response_code": _KW,
+                "type": _KW,
+            }
+        },
+        "url": {"properties": {"domain": _KW, "path": _KW}},
+        "http": {
+            "properties": {
+                "request": {"properties": {"method": _KW}},
+                "response": {"properties": {"status_code": {"type": "integer"}}},
+            }
+        },
+        "tls": {
+            "properties": {
+                "version": _KW,
+                "cipher": _KW,
+                "client": {"properties": {"server_name": _KW}},
+            }
+        },  # fmt: skip
+        "user_agent": {"properties": {"original": _KW}},
+        "rule": {"properties": {"name": _KW, "id": _KW, "category": _KW, "description": _KW}},
+        "file": {
+            "properties": {
+                "path": _KW,
+                "name": _KW,
+                "directory": _KW,
+                "size": {"type": "long"},
+                "mode": _KW,
+                "uid": _KW,
+                "gid": _KW,
+                "mtime": _KW,
+                "hash": {"properties": {"sha256": _KW}},
+            }
+        },  # fmt: skip
+        "agent": {"properties": {"id": _KW, "name": _KW, "version": _KW, "type": _KW}},
         "user": {
             "properties": {
                 "name": {"type": "keyword"},
@@ -78,6 +127,8 @@ EVENT_MAPPINGS: dict = {
                 "name": {"type": "keyword"},
                 "pid": {"type": "long"},
                 "executable": {"type": "keyword"},
+                "parent": {"properties": {"pid": {"type": "long"}}},
+                "start": {"type": "keyword"},
                 "command_line": {
                     "type": "text",
                     "fields": {"keyword": {"type": "keyword", "ignore_above": 2048}},
