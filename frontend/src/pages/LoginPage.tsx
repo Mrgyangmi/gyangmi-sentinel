@@ -7,10 +7,11 @@ import { ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
 const DEFAULT_ORG = import.meta.env.VITE_DEFAULT_ORGANIZATION ?? "";
+const LAST_ORG_KEY = "sentinel.last_organization";
 
 export function LoginPage() {
   const { user, login } = useAuth();
-  const [organization, setOrganization] = useState(DEFAULT_ORG);
+  const [organization, setOrganization] = useState(() => localStorage.getItem(LAST_ORG_KEY) ?? DEFAULT_ORG);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [totp, setTotp] = useState("");
@@ -31,6 +32,8 @@ export function LoginPage() {
         password,
         totp_code: needsMfa ? totp : undefined,
       });
+      // The organization slug is not secret; remembering it saves typing next time.
+      localStorage.setItem(LAST_ORG_KEY, organization.trim().toLowerCase());
     } catch (err) {
       if (err instanceof ApiError && err.code === "mfa_required") {
         setNeedsMfa(true);
@@ -56,7 +59,7 @@ export function LoginPage() {
           {!needsMfa ? (
             <>
               <Field label="Organization">
-                <input className={inputClass} value={organization} onChange={(e) => setOrganization(e.target.value)} placeholder="gyangmi-lab" autoComplete="organization" required />
+                <input className={inputClass} value={organization} onChange={(e) => setOrganization(e.target.value)} placeholder="e.g. gyangmi-lab" autoComplete="organization" required />
               </Field>
               <Field label="Email">
                 <input className={inputClass} type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" required />

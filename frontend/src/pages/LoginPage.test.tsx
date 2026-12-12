@@ -19,7 +19,10 @@ function renderLogin() {
   );
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
 describe("LoginPage", () => {
   it("shows the generic error message from the backend", async () => {
@@ -54,5 +57,22 @@ describe("LoginPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid multi-factor code");
     const body = JSON.parse((fetchMock.mock.calls[1]![1] as RequestInit).body as string);
     expect(body).toEqual({ organization: "lab", email: "admin@lab.example.com", password: "Correct!Passw0rd", totp_code: "123456" });
+  });
+
+  it("remembers the organization after a successful sign-in", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(json(200, { access_token: "a", refresh_token: "r".repeat(30), token_type: "bearer", expires_in: 900 }))
+        .mockResolvedValueOnce(json(200, { id: "1", organization_id: "o", email: "a@lab.example.com", full_name: "A", mfa_enabled: false, roles: ["admin"], permissions: [] })),
+    );
+    renderLogin();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Organization"), "My-Lab");
+    await user.type(screen.getByLabelText("Email"), "a@lab.example.com");
+    await user.type(screen.getByLabelText("Password"), "Correct!Passw0rd");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await vi.waitFor(() => expect(localStorage.getItem("sentinel.last_organization")).toBe("my-lab"));
   });
 });

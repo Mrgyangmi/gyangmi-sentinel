@@ -128,7 +128,7 @@ brew install node@22                 # one time; skip if `node --version` shows 
 cd frontend
 cp .env.example .env.local           # optional: pre-fills the organization on the login page
 npm install
-npm run lint && npm run typecheck && npm test     # expected: 10 tests passed
+npm run lint && npm run typecheck && npm test     # expected: 11 tests passed
 npm run dev
 ```
 

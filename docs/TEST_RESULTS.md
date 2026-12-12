@@ -8,7 +8,7 @@ Only results from commands that were actually executed are recorded here.
 |---|---|
 | Environment | Linux container, Node 22.23, Chrome for Testing 158, backend on Python 3.13 + PostgreSQL 16.15 |
 | Lint / types | `npm run lint` → clean; `npm run typecheck` → clean |
-| Unit tests | `npm test` (Vitest 5.1.2) → **10 passed** in 4 files |
+| Unit tests | `npm test` (Vitest 5.1.2) → **11 passed** in 4 files (incl. remembered organization, added after owner feedback) |
 | Build | `npm run build` → success (JS 335 kB, 104 kB gzip) |
 | Dependency audit | `npm audit` → 0 vulnerabilities |
 | E2E vs dev servers | `npm run test:e2e` (Playwright 1.66) against Vite dev + uvicorn → **4 passed** |
