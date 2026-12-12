@@ -1,0 +1,94 @@
+# Gyangmi Sentinel
+
+**An open-source, modular, Python and Rust based Security Information and Event Management
+(SIEM) and security monitoring platform.**
+
+> Status: **Phase 01 — Project Foundation (v0.1.0).** Authentication, MFA, role-based access
+> control, user management and audit logging are implemented and tested. Security data
+> pipeline, detection, alerts and the dashboard come next. Not production ready.
+> See [Development progress](docs/DEVELOPMENT_PROGRESS.md).
+
+## What it does (target for v1.0)
+
+Collects security logs from systems you own or are authorized to monitor, normalizes them
+into one schema, detects suspicious activity with versioned rules, raises and manages alerts
+and incidents, enriches with threat intelligence and MITRE ATT&CK, runs analyst-approved
+response playbooks, and produces reports and audit evidence.
+
+| # | Module | Status |
+|---|---|---|
+| 01 | Security Dashboard | Planned (Phase 04) |
+| 02 | Log Management | Planned (Phase 02) |
+| 03 | Threat Detection Engine | Planned (Phase 03) |
+| 04 | Alert Management | Planned (Phase 03) |
+| 05 | Network Monitoring (Zeek, Suricata) | Planned (Phase 05) |
+| 06 | Endpoint Monitoring (Rust agent) | Planned (Phase 05) |
+| 07 | Incident Management | Planned (Phase 06) |
+| 08 | Threat Intelligence | Planned (Phase 06) |
+| 09 | User and Access Management | **Backend implemented** (UI in Phase 01b) |
+| 10 | MITRE ATT&CK Mapping | Planned (Phase 07) |
+| 11 | Automated Response | Planned (Phase 08) |
+| 12 | Reports and Compliance | Planned (Phase 08) |
+
+## Architecture
+
+```
+Data sources → Collectors (Filebeat / Rust agent) → Ingestion API → Validation & normalization
+→ Elasticsearch (events) + PostgreSQL (business records) → Detection engine → Alerts
+→ Incidents → Analyst-approved response → React dashboard → Reports & audit
+```
+
+Details: [System architecture](docs/SYSTEM_ARCHITECTURE.md) ·
+[Database design](docs/DATABASE_DESIGN.md) · [Specification](docs/PROJECT_SPECIFICATION.md) ·
+[Implementation plan](docs/IMPLEMENTATION_PLAN.md)
+
+## Tech stack
+
+Python 3.13 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL 16 · Argon2id · JWT ·
+TOTP MFA · Docker Compose · GitHub Actions. Planned: Elasticsearch, Redis, React + TypeScript +
+Tailwind, Rust agent, Zeek, Suricata.
+
+## Quick start (Docker)
+
+```bash
+git clone https://github.com/Mrgyangmi/gyangmi-sentinel.git
+cd gyangmi-sentinel
+cp .env.example .env
+# Edit .env: set POSTGRES_PASSWORD, the same password inside SENTINEL_DATABASE_URL,
+# and SENTINEL_SECRET_KEY (python3 -c "import secrets; print(secrets.token_urlsafe(48))")
+docker compose up -d --build
+docker compose exec backend python -m app.cli bootstrap \
+  --org-name "My Lab" --org-slug my-lab --email admin@example.com --name "Admin"
+```
+
+Open the API docs at <http://localhost:8000/docs>. Full beginner guide:
+[Getting started](docs/GETTING_STARTED.md).
+
+## Local development and tests
+
+```bash
+cd backend
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+export SENTINEL_TEST_DATABASE_URL=postgresql+psycopg://sentinel:sentinel_dev@localhost:5432/sentinel_test
+ruff check . && ruff format --check .
+pytest
+```
+
+Tests run against a real PostgreSQL database. Results: [Test results](docs/TEST_RESULTS.md).
+
+## Responsible use
+
+Only monitor systems and networks you own or have written permission to monitor.
+Detections and ATT&CK mappings are indicators, not proof of an attack. Compliance evidence
+produced by this tool is not a certification. See [SECURITY.md](SECURITY.md).
+
+## Documentation
+
+- [Getting started](docs/GETTING_STARTED.md) · [API](docs/API.md)
+- [Development progress](docs/DEVELOPMENT_PROGRESS.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md)
+- [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+
+## License
+
+[Apache License 2.0](LICENSE)

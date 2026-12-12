@@ -1,0 +1,175 @@
+# Gyangmi Sentinel — System Architecture
+
+## 1. High-level data flow
+
+```mermaid
+flowchart TD
+    subgraph Sources["Data sources (authorized only)"]
+        L[Linux syslog / journald / auth.log]
+        W[Windows Event Logs]
+        F[Firewall logs]
+        Z[Zeek]
+        S[Suricata EVE JSON]
+        A[Applications / databases]
+    end
+
+    subgraph Collectors
+        FB[Filebeat / Elastic Agent]
+        RA[Rust agent]
+    end
+
+    subgraph Backend["Gyangmi Sentinel backend (Python / FastAPI)"]
+        ING[Ingestion API<br/>/api/v1/events/ingest<br/>agent auth + validation]
+        NORM[Normalizer<br/>ECS-aligned schema, UTC, dedup]
+        DLQ[(Ingestion failures<br/>dead-letter)]
+        DET[Detection engine workers]
+        ALR[Alert service]
+        INC[Incident service]
+        TI[Threat intel service]
+        MIT[MITRE service]
+        RSP[Response service<br/>analyst approval]
+        REP[Report service]
+        API[REST API /api/v1/*]
+    end
+
+    ES[(Elasticsearch<br/>security events)]
+    PG[(PostgreSQL<br/>business records + audit)]
+    RD[(Redis<br/>queues, cache, rate limits)]
+    UI[React dashboard]
+
+    L & W & F & A --> FB
+    Z & S --> FB
+    L --> RA
+    FB --> ING
+    RA --> ING
+    ING --> NORM
+    NORM -->|valid| ES
+    NORM -->|metadata| PG
+    NORM -->|invalid| DLQ
+    NORM --> RD
+    RD --> DET
+    DET -->|reads| ES
+    DET --> ALR
+    TI --> DET
+    ALR --> INC
+    ALR & INC --> MIT
+    INC --> RSP
+    ALR & INC & RSP --> PG
+    REP --> PG
+    REP --> ES
+    API --> PG
+    API --> ES
+    UI <-->|HTTPS + JWT| API
+```
+
+## 2. Components
+
+| Component | Responsibility | Phase |
+|---|---|---|
+| `backend/app/api` | Versioned REST routers (`/api/v1/...`), request/response schemas, dependencies (auth, permissions, pagination) | 01+ |
+| `backend/app/core` | Settings, security primitives (hashing, tokens, TOTP), logging, error handling, security headers | 01 |
+| `backend/app/db` | SQLAlchemy engine/session, declarative base, mixins (UUID PK, timestamps, tenant) | 01 |
+| `backend/app/models` | ORM models (one file per domain) | 01+ |
+| `backend/app/services` | Business logic; routers stay thin | 01+ |
+| `backend/app/workers` | Background workers (ingestion consumers, detection scheduler, feeds, reports) | 02+ |
+| `backend/alembic` | Database migrations | 01+ |
+| `frontend/` | React + TypeScript + Tailwind SPA | 01b+ |
+| `agent/` | Rust endpoint agent | 05 |
+| `deploy/` | Collector configs (Filebeat, Zeek, Suricata), reverse proxy | 02+ |
+
+## 3. Event pipeline design (Phase 02 preview)
+
+1. **Receive.** Collectors post batches (NDJSON) to `/api/v1/events/ingest` with an
+   agent credential. Request size and batch length are bounded.
+2. **Validate.** Each event is validated with a Pydantic model. Invalid events are written to
+   `ingestion_failures` (PostgreSQL) with the reason; nothing is silently dropped.
+3. **Normalize.** Map source fields onto an ECS-aligned schema (`@timestamp`, `event.*`,
+   `host.*`, `source.*`, `destination.*`, `user.*`, `process.*`, `file.*`, `network.*`).
+   Convert timestamps to UTC. Redact secrets.
+4. **Deduplicate.** `event.id = sha256(source + original timestamp + raw message)`; the ID is used
+   as the Elasticsearch document `_id` with `op_type=create`, so replays are idempotent.
+5. **Store.** Bulk index into `sentinel-events-<org>-<yyyy.mm.dd>` data streams/indices with
+   retries and exponential backoff. Per-batch metadata goes to `security_events_metadata`.
+6. **Detect.** Detection workers run scheduled rules (threshold / time-window queries against
+   Elasticsearch) and streaming rules (per-event matches) and create alerts in PostgreSQL with
+   evidence (event IDs, query, rule version).
+
+## 4. Authentication and authorization flow
+
+```mermaid
+sequenceDiagram
+    participant U as User (browser)
+    participant API as FastAPI
+    participant DB as PostgreSQL
+    U->>API: POST /api/v1/auth/login {email, password, totp_code?}
+    API->>DB: load user (by org + email), check lockout
+    API->>API: verify Argon2id hash, verify TOTP if MFA enabled
+    API->>DB: insert user_sessions (refresh token SHA-256), login_history, audit_logs
+    API-->>U: access_token (JWT, 15 min) + refresh_token (opaque, 7 days)
+    U->>API: GET /api/v1/users (Authorization: Bearer)
+    API->>API: decode JWT, check session not revoked, load permissions
+    API->>DB: query scoped by organization_id
+    API-->>U: 200 page of users
+    U->>API: POST /api/v1/auth/refresh {refresh_token}
+    API->>DB: rotate session token hash
+    API-->>U: new token pair
+```
+
+- The access token's `sid` claim links to `user_sessions.id`; revoking a session or deactivating
+  a user invalidates access tokens immediately (checked on every request).
+- Permissions are strings like `users:read`, `alerts:write`. Endpoints declare them with
+  `Depends(require_permission("users:write"))`.
+
+## 5. Multi-tenancy
+
+- `organizations` is the tenant root. Every business table has a non-null `organization_id`
+  foreign key and an index that starts with it.
+- The authenticated principal carries `organization_id`; services always filter on it.
+- Elasticsearch indices are per organization (`sentinel-events-<org_slug>-*`) so isolation holds
+  even for raw search.
+- Future: PostgreSQL row-level security as a second defensive layer.
+
+## 6. Deployment topology (MVP)
+
+```mermaid
+flowchart LR
+    Browser -->|HTTPS| Proxy[Reverse proxy<br/>TLS]
+    Proxy --> FE[frontend<br/>static build]
+    Proxy --> BE[backend<br/>uvicorn]
+    BE --> PG[(postgres)]
+    BE --> ES[(elasticsearch)]
+    BE --> RD[(redis)]
+    W[worker] --> RD
+    W --> ES
+    W --> PG
+```
+
+Phase 01 Compose contains `postgres` and `backend` only. Elasticsearch, Redis, workers,
+frontend, and proxy are added in the phase that first needs them, to avoid unused infrastructure.
+
+## 7. Module dependency order
+
+```mermaid
+flowchart LR
+    M09[09 Users & Access] --> M02[02 Log Mgmt]
+    M02 --> M03[03 Detection]
+    M03 --> M04[04 Alerts]
+    M04 --> M01[01 Dashboard]
+    M02 --> M06[06 Endpoints]
+    M02 --> M05[05 Network]
+    M04 --> M07[07 Incidents]
+    M08[08 Threat Intel] --> M03
+    M02 --> M08
+    M03 --> M10[10 MITRE]
+    M07 --> M11[11 Response]
+    M07 & M10 & M04 --> M12[12 Reports]
+```
+
+Module 09 (users, roles, permissions, audit) is the foundation every other module depends on.
+
+## 8. Observability
+
+- Structured JSON logs (request ID, user ID, organization ID; secrets redacted).
+- `/health` (liveness) and `/ready` (database connectivity; later ES and Redis).
+- Ingestion counters (received, accepted, duplicate, failed) persisted per batch for the
+  dashboard's data collection status.

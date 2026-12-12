@@ -1,0 +1,202 @@
+# Gyangmi Sentinel — Database Design
+
+PostgreSQL 16 stores business records and audit data. Elasticsearch stores high-volume
+security event documents. This document is the source of truth for the relational schema;
+Alembic migrations implement it phase by phase.
+
+## 1. Conventions
+
+- Primary keys: `id UUID` (generated in the application, `uuid4`).
+- Tenant column: `organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE`
+  on every tenant-owned table, first column of the main composite indexes.
+- Timestamps: `created_at`, `updated_at` as `timestamptz` in UTC.
+- Enumerations: stored as `varchar` with `CHECK` constraints (easier migrations than PG enums).
+- Soft state: `is_active` booleans rather than deletes for users, rules, and indicators.
+- Naming: snake_case, plural table names, explicit constraint names (`uq_`, `ix_`, `fk_`, `ck_`).
+- Secrets: passwords as Argon2id hashes; refresh tokens and enrollment tokens as SHA-256 hashes;
+  TOTP secrets encrypted at rest (Fernet, key from environment) — see Known Limitations for status.
+- Database roles: `sentinel_app` (DML only) for the API, `sentinel_migrator` (DDL) for Alembic.
+
+## 2. Entity relationship overview
+
+```mermaid
+erDiagram
+    organizations ||--o{ users : has
+    organizations ||--o{ roles : defines
+    roles }o--o{ permissions : role_permissions
+    users }o--o{ roles : user_roles
+    users ||--o{ user_sessions : opens
+    users ||--o{ login_history : records
+    organizations ||--o{ audit_logs : records
+    organizations ||--o{ endpoints : owns
+    endpoints ||--o{ agent_enrollments : enrolled_by
+    organizations ||--o{ detection_rules : owns
+    detection_rules ||--o{ detection_rule_versions : versions
+    detection_rule_versions ||--o{ detection_executions : runs
+    detection_rules ||--o{ alerts : raises
+    alerts ||--o{ alert_assignments : assigned
+    incidents }o--o{ alerts : incident_alerts
+    incidents ||--o{ incident_notes : has
+    incidents ||--o{ evidence_records : has
+    threat_feed_sources ||--o{ threat_indicators : provides
+    attack_techniques ||--o{ rule_attack_mappings : mapped
+    detection_rules ||--o{ rule_attack_mappings : mapped
+    response_playbooks ||--o{ response_approvals : requires
+    response_approvals ||--o{ response_executions : authorizes
+    organizations ||--o{ report_jobs : schedules
+```
+
+## 3. Phase 01 tables (implemented)
+
+### organizations
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| name | varchar(200) | not null |
+| slug | varchar(63) | unique, `^[a-z0-9-]+$` |
+| is_active | boolean | default true |
+| created_at / updated_at | timestamptz | |
+
+### users
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| organization_id | uuid FK | tenant |
+| email | varchar(320) | stored lower-case; unique per organization (`uq_users_org_email`) |
+| full_name | varchar(200) | |
+| password_hash | varchar(255) | Argon2id |
+| is_active | boolean | deactivation revokes access |
+| mfa_enabled | boolean | |
+| mfa_secret | varchar(255) null | TOTP secret (base32) |
+| failed_login_count | integer | resets on success |
+| locked_until | timestamptz null | temporary lockout |
+| last_login_at | timestamptz null | |
+| password_changed_at | timestamptz | |
+| created_at / updated_at | timestamptz | |
+
+### roles
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| organization_id | uuid FK | tenant |
+| name | varchar(64) | unique per organization |
+| description | varchar(255) | |
+| is_system | boolean | built-in roles (admin, analyst, viewer) cannot be deleted |
+
+### permissions
+Global catalogue (not tenant-scoped).
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| code | varchar(64) unique | e.g. `users:write` |
+| description | varchar(255) | |
+
+### role_permissions, user_roles
+Association tables with composite primary keys `(role_id, permission_id)` and `(user_id, role_id)`,
+both `ON DELETE CASCADE`.
+
+### user_sessions
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | appears in the JWT `sid` claim |
+| organization_id | uuid FK | |
+| user_id | uuid FK | |
+| refresh_token_hash | varchar(64) unique | SHA-256 hex of the opaque refresh token |
+| ip_address | varchar(45) | |
+| user_agent | varchar(512) | |
+| created_at | timestamptz | |
+| last_used_at | timestamptz | |
+| expires_at | timestamptz | |
+| revoked_at | timestamptz null | set on logout, password change, deactivation |
+
+Index: `(user_id, revoked_at)`.
+
+### login_history
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| organization_id | uuid FK null | null when the organization could not be resolved |
+| user_id | uuid FK null | null for unknown emails |
+| email | varchar(320) | as attempted (lower-case) |
+| success | boolean | |
+| failure_reason | varchar(64) null | `invalid_credentials`, `locked`, `mfa_required`, `mfa_invalid`, `inactive` |
+| ip_address / user_agent | | |
+| created_at | timestamptz | indexed `(organization_id, created_at)` |
+
+### audit_logs
+Append-only; the application role has no `UPDATE`/`DELETE` grant in production.
+| Column | Type | Notes |
+|---|---|---|
+| id | uuid PK | |
+| organization_id | uuid FK | |
+| actor_user_id | uuid FK null | null for system actions |
+| action | varchar(64) | e.g. `user.create`, `auth.login`, `session.revoke` |
+| target_type | varchar(64) | e.g. `user` |
+| target_id | varchar(64) null | |
+| details | jsonb | redacted context |
+| ip_address | varchar(45) null | |
+| created_at | timestamptz | indexed `(organization_id, created_at)` |
+
+## 4. Planned tables (later phases)
+
+| Table | Phase | Key columns |
+|---|---|---|
+| security_events_metadata | 02 | org, batch_id, source_type, received, accepted, duplicates, failed, es_index, first/last event time |
+| ingestion_failures | 02 | org, source, reason, raw_excerpt (redacted, truncated), received_at |
+| log_sources | 02 | org, name, type (linux/windows/firewall/app/db/zeek/suricata), retention_days, last_seen_at |
+| detection_rules | 03 | org, name, type (match/threshold/sequence), severity, risk_score, is_enabled, current_version_id |
+| detection_rule_versions | 03 | rule_id, version (unique per rule), definition jsonb, created_by, change_note, validated_at |
+| detection_executions | 03 | rule_version_id, started_at, finished_at, status, events_scanned, matches, error |
+| suppression_rules | 03 | org, rule_id null, field conditions jsonb, reason, expires_at, created_by |
+| alerts | 03 | org, rule_id, rule_version_id, severity, status (new/acknowledged/resolved/suppressed), dedup_key, group_count, first_seen/last_seen, evidence jsonb (event ids, query), risk_score |
+| alert_assignments | 03 | alert_id, assignee_id, assigned_by, assigned_at |
+| alert_history | 03 | alert_id, actor, from_status, to_status, comment |
+| notifications | 03 | org, user_id, type, payload, read_at |
+| endpoints | 05 | org, hostname, os, os_version, agent_version, ip, status, last_seen_at, credential_hash |
+| agent_enrollments | 05 | org, token_hash, created_by, expires_at, used_at, endpoint_id |
+| network_sensors | 05 | org, name, type (zeek/suricata), last_seen_at |
+| incidents | 06 | org, title, classification, severity, status, assignee_id, opened_at, closed_at, resolution |
+| incident_alerts | 06 | incident_id, alert_id |
+| incident_notes | 06 | incident_id, author_id, body, created_at (immutable; edits create new versions) |
+| evidence_records | 06 | incident_id, type, storage_uri, sha256, collected_by, chain_of_custody jsonb |
+| incident_timeline | 06 | incident_id, occurred_at, kind, ref_id, summary |
+| threat_feed_sources | 06 | org, name, url, format, schedule, last_success_at, last_error |
+| threat_indicators | 06 | org, source_id, type (ipv4/ipv6/domain/url/sha256/md5/sha1), value, confidence 0–100, category, status (unverified/confirmed/false_positive), first_seen, last_seen, expires_at; unique (org, type, value, source_id) |
+| attack_framework_versions | 07 | domain, version, source_url, imported_at, stix_sha256 |
+| attack_tactics / attack_techniques | 07 | external_id (TA0001 / T1110.001), name, parent_id, platforms, version_id, deprecated |
+| rule_attack_mappings / alert_attack_mappings / incident_attack_mappings | 07 | link tables with `confidence` and `mapped_by` |
+| response_playbooks | 08 | org, name, trigger, steps jsonb, requires_approval, is_enabled |
+| response_approvals | 08 | org, playbook_id, target, requested_by, approved_by, decision, decided_at, reason |
+| response_executions | 08 | approval_id, step, status, started/finished, output (redacted), error, rollback_of |
+| tickets | 08 | org, incident_id, external_ref, status |
+| report_jobs | 08 | org, type, period_start, period_end, format (pdf/csv), status, file_uri, sha256, requested_by |
+| compliance_evidence | 08 | org, control_ref, description, evidence_uri, collected_at, note ("evidence, not certification") |
+| retention_policies | 02 | org, data_type, retain_days, archive_target |
+
+## 5. Elasticsearch event schema (Phase 02 preview)
+
+Index pattern `sentinel-events-<org_slug>-YYYY.MM.DD`, ECS-aligned:
+
+```json
+{
+  "@timestamp": "2026-12-12T11:00:00Z",
+  "event": {"id": "sha256…", "kind": "event", "category": ["authentication"],
+            "type": ["start"], "outcome": "failure", "dataset": "linux.auth",
+            "ingested": "2026-12-12T11:00:01Z", "dataset_origin": "real|synthetic"},
+  "organization": {"id": "uuid"},
+  "host": {"name": "lab-web-01", "ip": ["10.0.0.5"], "os": {"family": "linux"}},
+  "source": {"ip": "203.0.113.10", "port": 51234},
+  "user": {"name": "alice"},
+  "process": {"name": "sshd", "pid": 1234},
+  "message": "Failed password for alice from 203.0.113.10",
+  "log": {"original_sha256": "…"}
+}
+```
+
+## 6. Integrity, transactions, and permissions
+
+- Service functions run in one transaction per request (`session.begin()`); audit rows are
+  written in the same transaction as the change they describe.
+- Foreign keys use `ON DELETE CASCADE` only from the tenant root and association tables;
+  security records (alerts, incidents, audit) use `RESTRICT`.
+- Production grants: `GRANT SELECT, INSERT ON audit_logs TO sentinel_app;` (no update/delete).
