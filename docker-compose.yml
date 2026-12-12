@@ -81,6 +81,23 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  worker:
+    # Same image as the backend; runs the detection engine every 30 seconds.
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      disable: true
+
   frontend:
     build: ./frontend
     restart: unless-stopped

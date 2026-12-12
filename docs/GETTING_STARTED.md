@@ -77,7 +77,7 @@ Start and create the first admin:
 
 ```bash
 docker compose up -d --build
-docker compose ps                       # all 5 services should say "healthy" (Elasticsearch takes ~1 minute)
+docker compose ps                       # postgres, elasticsearch, redis, backend, frontend "healthy"; worker "running"
 curl http://localhost:8000/health       # {"status":"ok",...}
 curl http://localhost:8000/ready        # {"status":"ready",...}
 
@@ -85,7 +85,13 @@ docker compose exec backend python -m app.cli bootstrap \
   --org-name "Gyangmi Lab" --org-slug gyangmi-lab \
   --email admin@example.com --name "Lab Admin"
 # You will be asked for a password: 12+ chars with upper, lower, digit and symbol.
+# It also adds the 11 built-in detection rules.
 ```
+
+The `worker` service runs the detection rules every 30 seconds. Check it with
+`docker compose logs worker --tail 20`. If an organization has no rules (for example one created
+before Phase 03), run `docker compose exec backend python -m app.cli seed-rules`
+or click **Detection Rules → Add missing built-in rules**.
 
 Open the web app at <http://localhost:8080> and sign in with organization `gyangmi-lab`,
 your admin email and password.
@@ -113,6 +119,15 @@ Repeat with a new source for each file and type: `linux_syslog.log` (linux_syslo
 **Last 30 days** or **Last 365 days** in the time range if you run this later. Events sent with
 `--synthetic` show a yellow **synthetic** badge. Only send logs from systems you own or are
 authorized to monitor.
+
+About 40 seconds after shipping, open **Alerts Center**: the samples raise alerts such as
+"Repeated authentication failures from one source" and "Security audit log cleared". Each alert
+is an indicator to review, not proof of an attack. Open one, click **Acknowledge**, add a comment,
+then **Resolve…**. Choosing *False positive* or *Benign* asks you to explain why.
+
+E-mail notifications are optional: set the `SENTINEL_SMTP_*` lines in `.env` (see
+`.env.example`) and run `docker compose up -d` again. Without them you still get in-app
+notifications (bell icon) for high and critical alerts.
 
 Stop: `docker compose down` (keeps data) · Reset everything: `docker compose down -v`.
 
@@ -146,7 +161,7 @@ ruff check . && ruff format --check .
 pytest -v
 ```
 
-Expected: `78 passed`. Tests write only to `sentinel-test-events-*` indices and Redis database 15,
+Expected: `108 passed`. Tests write only to `sentinel-test-events-*` indices and Redis database 15,
 so they do not touch your lab data. If anything fails, copy the full output into the project chat.
 
 Run the API locally (without Docker):
@@ -159,6 +174,8 @@ alembic upgrade head
 python -m app.cli bootstrap --org-name "Gyangmi Lab" --org-slug gyangmi-lab \
   --email admin@example.com --name "Lab Admin"
 uvicorn app.main:app --reload
+# In a second terminal (same exports, same folder): the detection worker
+python -m app.worker
 ```
 
 ## 6. Option C — run the frontend in development mode

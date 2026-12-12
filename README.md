@@ -3,10 +3,11 @@
 **An open-source, modular, Python and Rust based Security Information and Event Management
 (SIEM) and security monitoring platform.**
 
-> Status: **Phase 02 — Security Data Pipeline (v0.2.0).** Authentication, MFA, role-based access
-> control, user management, audit logging, log sources, ingestion and normalization of six log
-> types into Elasticsearch, and event search are implemented and tested, with a React UI.
-> Detection rules, alerts and the dashboard come next. Not production ready.
+> Status: **Phase 03 — Detection Engine and Alerts (v0.3.0).** Authentication, MFA, role-based
+> access control, user management, audit logging, log sources, ingestion and normalization of six
+> log types into Elasticsearch, event search, versioned detection rules, a detection worker and
+> alert triage are implemented and tested, with a React UI. The dashboard comes next.
+> Not production ready.
 > See [Development progress](docs/DEVELOPMENT_PROGRESS.md).
 
 ## What it does (target for v1.0)
@@ -20,8 +21,8 @@ response playbooks, and produces reports and audit evidence.
 |---|---|---|
 | 01 | Security Dashboard | Planned (Phase 04) |
 | 02 | Log Management | **Implemented** (ingest API, 6 normalizers, Log Explorer, Security Events) |
-| 03 | Threat Detection Engine | Planned (Phase 03) |
-| 04 | Alert Management | Planned (Phase 03) |
+| 03 | Threat Detection Engine | **Implemented** (4 rule types, 11 built-in rules, dry-run testing, versions) |
+| 04 | Alert Management | **Implemented** (dedup, triage, suppressions, notifications, escalation) |
 | 05 | Network Monitoring (Zeek, Suricata) | Planned (Phase 05) |
 | 06 | Endpoint Monitoring (Rust agent) | Planned (Phase 05) |
 | 07 | Incident Management | Planned (Phase 06) |
@@ -54,6 +55,8 @@ Docker Compose · GitHub Actions. Planned: Elasticsearch, Redis, Rust agent, Zee
 | Security Events (synthetic sample data) | Log Explorer |
 |---|---|
 | ![Security events](docs/screenshots/security-events.png) | ![Log explorer](docs/screenshots/log-explorer-search.png) |
+| **Alerts Center** | **Detection Rules** |
+| ![Alert details](docs/screenshots/alert-details.png) | ![Detection rules](docs/screenshots/detection-rules.png) |
 | **Login** | **User management** |
 | ![Login](docs/screenshots/login.png) | ![User management](docs/screenshots/user-management.png) |
 

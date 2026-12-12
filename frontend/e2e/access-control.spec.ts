@@ -54,8 +54,8 @@ test("admin creates an analyst user", async ({ page }) => {
 
 test("planned modules are labelled, not faked", async ({ page }) => {
   await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-  await page.getByRole("link", { name: /Alerts Center/ }).click();
-  await expect(page.getByText("Planned for Phase 03")).toBeVisible();
+  await page.getByRole("link", { name: /Security Overview/ }).click();
+  await expect(page.getByText("Planned for Phase 04")).toBeVisible();
 });
 
 test("MFA setup shows a locally rendered QR code and the manual key", async ({ page }) => {

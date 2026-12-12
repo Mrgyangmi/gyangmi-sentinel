@@ -1,12 +1,14 @@
 import { Navigate, Route, Routes } from "react-router";
 import type { ReactNode } from "react";
 import { Layout } from "./components/Layout";
+import { AlertsPage } from "./pages/AlertsPage";
 import { EmptyState, Spinner } from "./components/ui";
 import { useAuth } from "./lib/auth";
 import { NAV_ITEMS, visibleNavItems } from "./lib/navigation";
 import { LogExplorerPage } from "./pages/LogExplorerPage";
 import { LoginPage } from "./pages/LoginPage";
 import { PlannedPage } from "./pages/PlannedPage";
+import { RulesPage } from "./pages/RulesPage";
 import { SecurityEventsPage } from "./pages/SecurityEventsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { UsersPage } from "./pages/UsersPage";
@@ -14,6 +16,8 @@ import { UsersPage } from "./pages/UsersPage";
 const IMPLEMENTED: Record<string, () => ReactNode> = {
   "/events": () => <SecurityEventsPage />,
   "/logs": () => <LogExplorerPage />,
+  "/rules": () => <RulesPage />,
+  "/alerts": () => <AlertsPage />,
   "/users": () => <UsersPage />,
   "/settings": () => <SettingsPage />,
 };

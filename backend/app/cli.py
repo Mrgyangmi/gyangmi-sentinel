@@ -4,6 +4,7 @@ Usage:
     python -m app.cli bootstrap --org-name "Lab" --org-slug lab --email admin@example.com \
         --name "Admin" [--password ...]
     python -m app.cli sync-roles
+    python -m app.cli seed-rules
     python -m app.cli ship [--source-key KEY] [--synthetic] FILE...
         (key from --source-key, else $SENTINEL_SOURCE_KEY, else a hidden prompt)
 """
@@ -24,6 +25,7 @@ from app.core.errors import AppError
 from app.db.session import SessionLocal
 from app.models import Organization
 from app.services import bootstrap
+from app.services.detection.rules import seed_default_rules
 
 
 def cmd_bootstrap(args: argparse.Namespace) -> int:
@@ -39,7 +41,19 @@ def cmd_bootstrap(args: argparse.Namespace) -> int:
             db.rollback()
             print(f"error: {exc.message}", file=sys.stderr)
             return 1
+    with SessionLocal() as db:
+        added = seed_default_rules(db, org.id)
     print(f"Created admin {user.email} in organization '{org.slug}'.")
+    if added:
+        print(f"Added {added} built-in detection rules.")
+    return 0
+
+
+def cmd_seed_rules(_: argparse.Namespace) -> int:
+    with SessionLocal() as db:
+        for org in db.scalars(select(Organization)).all():
+            added = seed_default_rules(db, org.id)
+            print(f"{org.slug}: added {added} built-in detection rule(s)")
     return 0
 
 
@@ -136,6 +150,11 @@ def main(argv: list[str] | None = None) -> int:
 
     s = sub.add_parser("sync-roles", help="Re-apply the permission catalogue to built-in roles")
     s.set_defaults(func=cmd_sync_roles)
+
+    sr = sub.add_parser(
+        "seed-rules", help="Add missing built-in detection rules to every organization"
+    )
+    sr.set_defaults(func=cmd_seed_rules)
 
     sh = sub.add_parser("ship", help="Send log files to the ingest API")
     sh.add_argument("files", nargs="+", help="Log files (.log = one line per event, .ndjson)")

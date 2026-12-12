@@ -161,3 +161,141 @@ export interface EventStats {
   top_source_ips: Record<string, number>;
   top_users: Record<string, number>;
 }
+
+// ------------------------------------------------------------------ Phase 03: detection and alerts
+
+export type Severity = "low" | "medium" | "high" | "critical";
+export type AlertStatus = "new" | "acknowledged" | "resolved" | "suppressed";
+
+export interface DetectionRule {
+  id: string;
+  name: string;
+  description: string;
+  rule_type: "match" | "threshold" | "sequence" | "new_value";
+  severity: Severity;
+  risk_score: number;
+  definition: Record<string, unknown>;
+  is_enabled: boolean;
+  current_version: number;
+  builtin_key: string | null;
+  last_run_at: string | null;
+  last_run_status: "success" | "error" | null;
+  last_error: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RuleVersion {
+  version: number;
+  name: string;
+  description: string;
+  severity: Severity;
+  risk_score: number;
+  definition: Record<string, unknown>;
+  change_note: string;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface RuleExecution {
+  id: string;
+  rule_version: number;
+  started_at: string;
+  finished_at: string;
+  window_start: string | null;
+  window_end: string;
+  status: "success" | "error";
+  events_scanned: number;
+  matches: number;
+  alerts_created: number;
+  error: string | null;
+}
+
+export interface RuleMatch {
+  group: Record<string, unknown>;
+  count: number;
+  first_seen: string;
+  last_seen: string;
+  event_ids: string[];
+  summary: string;
+}
+
+export interface RuleTestResult {
+  start: string;
+  end: string;
+  events_scanned: number;
+  matches: RuleMatch[];
+  truncated: boolean;
+}
+
+export interface Alert {
+  id: string;
+  rule_id: string;
+  rule_version: number;
+  title: string;
+  severity: Severity;
+  risk_score: number;
+  status: AlertStatus;
+  resolution: string | null;
+  group_values: Record<string, unknown>;
+  match_count: number;
+  event_count: number;
+  evidence_event_ids: string[];
+  first_seen: string;
+  last_seen: string;
+  assignee_id: string | null;
+  suppression_id: string | null;
+  acknowledged_at: string | null;
+  resolved_at: string | null;
+  escalated_at: string | null;
+  synthetic: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AlertHistoryEntry {
+  id: string;
+  actor_user_id: string | null;
+  kind: string;
+  from_status: string | null;
+  to_status: string | null;
+  comment: string;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface AlertDetail extends Alert {
+  rule_name: string;
+  rule_description: string;
+  rule_type: string;
+  assignee_name: string | null;
+  history: AlertHistoryEntry[];
+}
+
+export interface AlertStats {
+  by_status: Record<AlertStatus, number>;
+  open_by_severity: Record<Severity, number>;
+  unassigned_open: number;
+  escalated_open: number;
+}
+
+export interface Suppression {
+  id: string;
+  rule_id: string | null;
+  conditions: Record<string, string>;
+  reason: string;
+  expires_at: string | null;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface AppNotification {
+  id: string;
+  kind: string;
+  title: string;
+  body: string;
+  link: string;
+  read_at: string | null;
+  created_at: string;
+}

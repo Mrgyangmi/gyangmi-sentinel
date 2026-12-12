@@ -48,6 +48,38 @@ Interactive OpenAPI docs: `http://localhost:8000/docs` (disabled when
 | GET | `/api/v1/logs/batches` | `sources:read` | Ingestion batches (accepted, duplicates, failed) |
 | GET | `/api/v1/logs/failures` | `sources:read` | Rejected events with reason and redacted excerpt; `reason` filter |
 
+## Detection rules, alerts, suppressions, notifications (Phase 03)
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/rules` | `rules:read` | List rules (`q`, `enabled`, `rule_type`, `severity`) |
+| POST | `/api/v1/rules` | `rules:write` | Create a rule (validated definition) |
+| GET | `/api/v1/rules/fields` | `rules:read` | Fields that rules may use, with their types |
+| POST | `/api/v1/rules/test` | `rules:read` | Dry run of a definition on past events (max 31 days); creates no alerts |
+| POST | `/api/v1/rules/seed-defaults` | `rules:write` | Add built-in rules that are missing |
+| GET / PATCH | `/api/v1/rules/{id}` | `rules:read` / `rules:write` | Read or change a rule; content changes create a new version |
+| GET | `/api/v1/rules/{id}/versions` | `rules:read` | Version history |
+| POST | `/api/v1/rules/{id}/versions/{v}/restore` | `rules:write` | Restore an old version as a new version |
+| GET | `/api/v1/rules/{id}/executions` | `rules:read` | Recent worker runs (kept 7 days) |
+| GET | `/api/v1/alerts` | `alerts:read` | List (`status` repeatable, `severity` repeatable, `rule_id`, `assignee`=`me`/`none`/id, `q`, `synthetic`, paging) |
+| GET | `/api/v1/alerts/stats` | `alerts:read` | Open counts by severity and status |
+| GET | `/api/v1/alerts/assignees` | `alerts:read` | Users who can be assigned (have `alerts:write`) |
+| GET | `/api/v1/alerts/{id}` | `alerts:read` | Details with timeline |
+| GET | `/api/v1/alerts/{id}/events` | `alerts:read` + `events:read` | Evidence events |
+| POST | `/api/v1/alerts/{id}/acknowledge` | `alerts:write` | Acknowledge (assigns to you if unassigned) |
+| POST | `/api/v1/alerts/{id}/resolve` | `alerts:write` | `resolution`: true_positive, false_positive, benign, duplicate; `comment` required for false_positive/benign |
+| POST | `/api/v1/alerts/{id}/reopen` | `alerts:write` | Reopen |
+| POST | `/api/v1/alerts/{id}/assign` | `alerts:write` | Assign or unassign |
+| POST | `/api/v1/alerts/{id}/comments` | `alerts:write` | Add a comment |
+| POST | `/api/v1/alerts/{id}/suppress` | `alerts:write` + `rules:write` | Suppress similar alerts (same group values) |
+| GET / POST | `/api/v1/suppressions` | `alerts:read` / `rules:write` | List or create suppressions |
+| DELETE | `/api/v1/suppressions/{id}` | `rules:write` | Deactivate a suppression |
+| GET | `/api/v1/notifications` | signed in | Your notifications and unread count |
+| POST | `/api/v1/notifications/{id}/read`, `/api/v1/notifications/read-all` | signed in | Mark as read |
+
+An alert is an indicator that needs review, not proof of an attack. Alerts from events labelled
+`synthetic` carry `synthetic: true`.
+
 ## Event search filters
 
 `start`, `end` (ISO 8601), `q` (text, quoted phrases allowed), `dataset`, `category`,

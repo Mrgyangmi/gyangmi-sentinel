@@ -31,6 +31,27 @@ versioning: [SemVer](https://semver.org/).
 - Frontend Dockerfile (nginx, unprivileged, security headers, `/api` proxy) and Compose service.
 - CI jobs for frontend checks and end-to-end tests.
 
+### Added — Phase 03 (Detection Engine and Alerts)
+- Migration 0003: detection rules, rule versions, rule executions, suppressions, alerts, alert
+  history and notifications.
+- Rule format as validated JSON with four types: match, threshold (count or distinct count in a
+  sliding window), sequence (ordered steps within a window) and new value (first time seen).
+  Fields are checked against the event schema; raw Elasticsearch queries are not accepted.
+- Rule versioning with restore, enable/disable, and a dry-run test on past events.
+- 11 built-in rules (brute force, password spray, success after failures, privileged group
+  change, new user, audit log cleared, suspicious command line, sudo failure, lockout, port
+  scan, new source for a user).
+- Detection worker (`python -m app.worker`) running every 30 seconds; only one worker is active
+  at a time (PostgreSQL advisory lock); a broken rule does not stop the others.
+- Alerts with deduplication, risk score, evidence events, timeline, assignment, comments,
+  acknowledge/resolve/reopen; false positive and benign require a reason.
+- Suppressions (with optional expiry and CIDR match); suppressed alerts are kept and counted.
+- In-app notifications, optional e-mail via SMTP, escalation of unacknowledged critical and high
+  alerts to administrators.
+- Detection Rules page (editor, test panel, versions, runs, suppressions), Alerts Center, and a
+  notification bell. JSON structured logging for backend and worker.
+- 23 new backend tests (108 total), 2 new browser end-to-end tests (9 total).
+
 ### Added — Phase 02 (Security Data Pipeline)
 - Elasticsearch 9.3 and Redis 8.2 services; readiness checks for both.
 - Log sources with per-source ingest keys (hashed, shown once, rotatable), enable/disable,

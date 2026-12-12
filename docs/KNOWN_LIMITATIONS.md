@@ -50,3 +50,21 @@ Honest list of what is not done or not yet hardened. Updated every phase.
    not parsed.
 9. **Normalizers cover common formats only.** Lines that do not match are kept as ingestion
    failures for review rather than guessed.
+
+## Phase 03
+
+1. **Detection runs every 30 seconds, not in real time.** Events become visible to rules after a
+   10-second settle delay (`SENTINEL_DETECTION_SETTLE_SECONDS`), so an alert can take up to about
+   40 seconds after ingestion.
+2. **Rule language is a deliberate subset.** No regular expressions, no time-of-day conditions,
+   no joins across organizations, no Sigma import yet. Each scan reads at most 1000 events per
+   group (`SENTINEL_DETECTION_MAX_EVENTS_PER_QUERY`) and 500 groups per rule.
+3. **Threat-intelligence matching and file-integrity rules are not in this phase.** They arrive
+   with Phases 05 and 06.
+4. **Rules were tuned only on synthetic samples.** Expect false positives on real logs; use
+   suppressions and the dry-run test before enabling custom rules.
+5. **Rule run history is kept for 7 days.** Alerts and their history are kept.
+6. **E-mail needs your own SMTP server.** Without `SENTINEL_SMTP_HOST`, only in-app
+   notifications are sent. E-mail was tested against a local test SMTP server only.
+7. **One worker process.** Extra workers wait on a lock; there is no horizontal scaling of
+   detection yet.

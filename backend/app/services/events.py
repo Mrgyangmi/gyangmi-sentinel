@@ -141,6 +141,23 @@ def get_event(db: Session, principal: Principal, event_id: str) -> dict[str, Any
     return hits[0]["_source"]
 
 
+def get_events_by_ids(db: Session, principal: Principal, ids: list[str]) -> list[dict[str, Any]]:
+    """Events by id (for alert evidence), oldest first. Unknown ids are skipped."""
+    if not ids:
+        return []
+    org = _org(db, principal)
+    result = _search(
+        index=index_pattern(org.slug),
+        query={"bool": {"filter": [
+            {"terms": {"event.id": ids[:200]}},
+            {"term": {"organization.id": str(principal.organization_id)}},
+        ]}},
+        sort=[{"@timestamp": "asc"}],
+        size=min(len(ids), 200),
+    )  # fmt: skip
+    return [h["_source"] for h in result["hits"]["hits"]]
+
+
 def _interval(start: datetime, end: datetime) -> str:
     span = end - start
     if span <= timedelta(hours=6):

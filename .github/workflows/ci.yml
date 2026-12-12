@@ -151,6 +151,7 @@ jobs:
           python -m app.cli bootstrap --org-name "Gyangmi Lab" --org-slug gyangmi-lab \
             --email admin@gyangmi.example.com --name "Lab Admin" --password "$E2E_ADMIN_PASSWORD"
           nohup uvicorn app.main:app --port 8000 > /tmp/backend.log 2>&1 &
+          nohup python -m app.worker > /tmp/worker.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:8000/ready && break; sleep 1; done
       - name: Run Playwright
         working-directory: frontend
@@ -159,7 +160,7 @@ jobs:
           npx playwright install --with-deps chromium
           npm run test:e2e
       - if: failure()
-        run: cat /tmp/backend.log
+        run: cat /tmp/backend.log /tmp/worker.log
 
   docker:
     name: Docker build

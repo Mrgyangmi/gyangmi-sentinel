@@ -33,6 +33,26 @@ class Settings(BaseSettings):
     ingest_max_body_bytes: int = Field(default=5 * 1024 * 1024, ge=1024)
     ingest_max_message_bytes: int = Field(default=32 * 1024, ge=256)
 
+    # Detection engine and alerting (Phase 03)
+    detection_interval_seconds: int = Field(default=30, ge=5, le=3600)
+    detection_initial_lookback_hours: int = Field(default=24, ge=1, le=720)
+    # Scans stop this many seconds before "now" so that events still being written are
+    # picked up by the next cycle instead of being skipped.
+    detection_settle_seconds: int = Field(default=10, ge=0, le=300)
+    detection_max_events_per_query: int = Field(default=1000, ge=100, le=10000)
+    alert_notify_min_severity: Literal["low", "medium", "high", "critical"] = "high"
+    alert_escalate_critical_minutes: int = Field(default=15, ge=1)
+    alert_escalate_high_minutes: int = Field(default=60, ge=1)
+    public_base_url: str = "http://localhost:8080"
+
+    # Optional e-mail notifications. Disabled unless smtp_host is set.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_starttls: bool = True
+    smtp_from: str = "sentinel@localhost"
+
     # JWT signing key. Must be overridden outside development (checked below).
     secret_key: SecretStr = SecretStr("change-me-development-only-secret-key-32b")
     jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"

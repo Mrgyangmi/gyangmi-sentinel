@@ -32,9 +32,11 @@ erDiagram
     endpoints ||--o{ agent_enrollments : enrolled_by
     organizations ||--o{ detection_rules : owns
     detection_rules ||--o{ detection_rule_versions : versions
-    detection_rule_versions ||--o{ detection_executions : runs
+    detection_rules ||--o{ detection_executions : runs
+    detection_rules ||--o{ suppression_rules : silences
     detection_rules ||--o{ alerts : raises
-    alerts ||--o{ alert_assignments : assigned
+    alerts ||--o{ alert_history : timeline
+    users ||--o{ notifications : receives
     incidents }o--o{ alerts : incident_alerts
     incidents ||--o{ incident_notes : has
     incidents ||--o{ evidence_records : has
@@ -150,18 +152,25 @@ Elasticsearch; PostgreSQL keeps sources, batch records and failures.
 
 Permissions added: `sources:read` (admin, analyst, viewer) and `sources:write` (admin).
 
+## 3c. Phase 03 tables (implemented, migration 0003)
+
+| Table | Columns | Rules |
+|---|---|---|
+| detection_rules | name, description, rule_type, severity, risk_score, definition (JSONB), is_enabled, current_version, builtin_key, last_checkpoint, last_run_at, last_run_status, last_error, created_by | name unique per org; builtin_key unique per org (built-in rules seeded once); rule_type in (match, threshold, sequence, new_value); severity in (low, medium, high, critical); risk 0–100 |
+| detection_rule_versions | rule_id, version, name, description, severity, risk_score, definition, change_note, created_by | (rule_id, version) unique; a snapshot is written for every content change; restore creates a new version |
+| detection_executions | rule_id, rule_version, started_at, finished_at, window_start, window_end, status (ok/error), events_scanned, matches, alerts_created, error | pruned after 7 days |
+| suppression_rules | rule_id (null = all rules), conditions (JSONB, CIDR allowed for IP fields), reason, expires_at, is_active, created_by | reason required; deactivated, never deleted |
+| alerts | rule_id, rule_version, title, severity, risk_score, status (new/acknowledged/resolved/suppressed), resolution (true_positive/false_positive/benign/duplicate), dedup_key, group_values, match_count, event_count, evidence_event_ids (≤ 200), first_seen, last_seen, assignee_id, suppression_id, acknowledged_at, resolved_at, escalated_at, synthetic | partial unique index `uq_alerts_open_dedup` on (organization_id, dedup_key) while status is new/acknowledged/suppressed: repeats merge into the open alert; `dedup_key = sha256(rule_id|group values)` |
+| alert_history | alert_id, actor_user_id (null = system), kind, from_status, to_status, comment, details | append-only timeline (created, merged, acknowledged, assigned, comment, resolved, reopened, suppressed, escalated) |
+| notifications | user_id, kind, title, body, link, read_at | in-app; e-mail is sent in addition when SMTP is configured |
+
+The planned `alert_assignments` table was replaced by `alerts.assignee_id` plus `alert_history`
+entries. Rule permissions (`rules:read/write`, `alerts:read/write`) already existed from Phase 01.
+
 ## 4. Planned tables (later phases)
 
 | Table | Phase | Key columns |
 |---|---|---|
-| detection_rules | 03 | org, name, type (match/threshold/sequence), severity, risk_score, is_enabled, current_version_id |
-| detection_rule_versions | 03 | rule_id, version (unique per rule), definition jsonb, created_by, change_note, validated_at |
-| detection_executions | 03 | rule_version_id, started_at, finished_at, status, events_scanned, matches, error |
-| suppression_rules | 03 | org, rule_id null, field conditions jsonb, reason, expires_at, created_by |
-| alerts | 03 | org, rule_id, rule_version_id, severity, status (new/acknowledged/resolved/suppressed), dedup_key, group_count, first_seen/last_seen, evidence jsonb (event ids, query), risk_score |
-| alert_assignments | 03 | alert_id, assignee_id, assigned_by, assigned_at |
-| alert_history | 03 | alert_id, actor, from_status, to_status, comment |
-| notifications | 03 | org, user_id, type, payload, read_at |
 | endpoints | 05 | org, hostname, os, os_version, agent_version, ip, status, last_seen_at, credential_hash |
 | agent_enrollments | 05 | org, token_hash, created_by, expires_at, used_at, endpoint_id |
 | network_sensors | 05 | org, name, type (zeek/suricata), last_seen_at |

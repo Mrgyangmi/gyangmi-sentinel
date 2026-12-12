@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { Copy, KeyRound, Plus, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import { useSearchParams } from "react-router";
 import { EventDrawer, EventTable } from "../components/events";
 import {
   Badge,
@@ -43,10 +44,23 @@ export const SOURCE_TYPES = [
 
 const EMPTY_FILTERS = { q: "", dataset: "", outcome: "", host: "", user: "", source_ip: "", origin: "" };
 
+function initialFilters(params: URLSearchParams) {
+  const out = { ...EMPTY_FILTERS };
+  for (const key of Object.keys(out) as (keyof typeof EMPTY_FILTERS)[]) {
+    const value = params.get(key);
+    if (value) out[key] = value;
+  }
+  return out;
+}
+
 function SearchTab() {
-  const [draft, setDraft] = useState(EMPTY_FILTERS);
-  const [applied, setApplied] = useState(EMPTY_FILTERS);
-  const [range, setRange] = useState<TimeRangeId>("24h");
+  const [params] = useSearchParams();
+  const fromLink = useMemo(() => initialFilters(params), [params]);
+  const linked = Object.values(fromLink).some(Boolean);
+  const [draft, setDraft] = useState(fromLink);
+  const [applied, setApplied] = useState(fromLink);
+  // Links from alerts may point at older activity, so they open with a wider range.
+  const [range, setRange] = useState<TimeRangeId>(linked ? "7d" : "24h");
   const [open, setOpen] = useState<SecurityEvent | null>(null);
   const { start, end } = useMemo(() => rangeToIso(range), [range]);
 

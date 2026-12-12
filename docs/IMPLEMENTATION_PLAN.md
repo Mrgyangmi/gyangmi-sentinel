@@ -10,7 +10,7 @@ whose tests have been executed and recorded in `TEST_RESULTS.md`.
 |---|---|---|---|---|
 | 01 | Project Foundation | 09 (+ repo, docs, CI) | 10 | Login with MFA, RBAC enforced, users CRUD, audit, migrations, CI green, login + users UI |
 | 02 | Security Data Pipeline | 02 | 15 | Collector (`ship` CLI / Fluent Bit) → ingest API → Elasticsearch with validation, dedup, failures table, log explorer UI — **Done** |
-| 03 | Detection and Alerts | 03, 04 | 20 | Rule engine with versioning and tests; alert lifecycle; email + in-app notifications |
+| 03 | Detection and Alerts | 03, 04 | 20 | Rule engine with versioning and tests; alert lifecycle; email + in-app notifications — **Done** |
 | 04 | Main Dashboard | 01 | 7 | All dashboard widgets from real queries |
 | 05 | Infrastructure Monitoring | 06, 05 | 25 | Rust agent enrollment on Linux; Zeek/Suricata ingest from lab PCAP; Windows after Linux tested |
 | 06 | Investigation | 07, 08 | 18 | Incident timeline, notes, evidence; TI feeds with confidence and expiry |
@@ -53,6 +53,16 @@ Split into small, reviewable steps.
    output, `json_lines`, header `X-Sentinel-Source-Key`) is the documented option; the Rust
    agent replaces both in Phase 05.
 9. Log Explorer and Security Events pages.
+
+## Phase 03 — Detection and Alerts (done)
+
+1. Migration 0003: rules, versions, executions, suppressions, alerts, alert history, notifications.
+2. Rule format as validated JSON (match, threshold, sequence, new value); fields checked against
+   the event schema; no raw query DSL from users.
+3. Detection worker (every 30 s, advisory lock, per-rule checkpoint on `event.ingested`).
+4. Built-in rules tested against the synthetic samples.
+5. Alert deduplication, risk score, triage actions, suppressions, notifications, escalation.
+6. Detection Rules and Alerts Center pages with dry-run testing.
 
 ## Working rhythm (per day)
 

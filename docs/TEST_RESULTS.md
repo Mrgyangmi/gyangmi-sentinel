@@ -2,6 +2,32 @@
 
 Only results from commands that were actually executed are recorded here.
 
+## 2026-12-12 — Phase 03 (Detection Engine and Alerts)
+
+| Item | Value |
+|---|---|
+| Environment | Linux container, Python 3.13, PostgreSQL 16, Elasticsearch 9.3.3 (security on), Redis 8.2, Node 22.23, Chrome |
+| Backend | `SENTINEL_REQUIRE_ES=1 SENTINEL_REQUIRE_REDIS=1 pytest -W error` → **108 passed** (23 new detection tests); `ruff check` and `ruff format --check` clean; `pip-audit` → no known vulnerabilities |
+| Migration | `alembic upgrade head` → `downgrade 0002` → `upgrade head` succeeded; `alembic check` → no differences |
+| Frontend | lint clean, typecheck clean, `npm test` → **11 passed**, build OK (JS 422 kB, 127 kB gzip), `npm audit` → 0 vulnerabilities |
+| E2E vs dev server | `npm run test:e2e` (backend + worker in Docker) → **9 passed** |
+| E2E vs Docker stack | `E2E_BASE_URL=http://localhost:8080` against postgres, elasticsearch, redis, backend, worker, frontend → **9 passed** |
+| Worker in Docker | Logged "seeded 11 built-in detection rules"; first cycle created 10 alerts from the synthetic samples; later cycles created none (deduplication) |
+| Bugs found by E2E | Alerts list URL had two `?` so the status filter broke the request (fixed: `apiRequest` accepts repeated query values). Detection settle delay hid events younger than the delay (made configurable, default 10 s). |
+
+Detection tests cover: rule validation (bad fields, operators, CIDR, regex-free), sequence ordering,
+every built-in rule on the synthetic samples (expected alert counts, no duplicates on the next
+cycle), threshold windows, alert merge and resolve, sequence and new-value rules, suppressions
+(including CIDR and expiry), triage permissions (viewer cannot change alerts), tenant isolation,
+notifications and escalation, rule versioning and restore, the dry-run test endpoint, a broken
+rule not stopping other rules, and e-mail delivery to a local SMTP test server.
+
+New E2E scenarios: synthetic brute-force events → worker raises an alert → admin opens it,
+acknowledges, comments, resolves as true positive with a comment and follows the Log Explorer
+link; a rule test on past events shows the match and says that no alerts are created.
+
+Not tested in this phase: real SMTP provider, detection throughput with large event volumes, macOS.
+
 ## 2026-12-12 — Phase 02 on owner's Mac
 
 | Item | Value |

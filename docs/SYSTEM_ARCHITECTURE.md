@@ -90,9 +90,12 @@ flowchart TD
    as the Elasticsearch document `_id` with `op_type=create`, so replays are idempotent.
 5. **Store.** Bulk index into `sentinel-events-<org>-<yyyy.mm.dd>` data streams/indices with
    retries and exponential backoff. Per-batch metadata goes to `security_events_metadata`.
-6. **Detect.** Detection workers run scheduled rules (threshold / time-window queries against
-   Elasticsearch) and streaming rules (per-event matches) and create alerts in PostgreSQL with
-   evidence (event IDs, query, rule version).
+6. **Detect.** The detection worker (`python -m app.worker`, Compose service `worker`) runs every
+   30 seconds. Only one worker is active at a time (PostgreSQL advisory lock). For each enabled
+   rule it reads events ingested since the rule's checkpoint (`event.ingested`), evaluates the
+   window on `@timestamp` (match, threshold, sequence, new value), and creates or merges alerts in
+   PostgreSQL with evidence (event IDs, group values, rule version). Suppressions, notifications
+   and escalation run in the same cycle. (Implemented in Phase 03.)
 
 ## 4. Authentication and authorization flow
 
@@ -144,8 +147,9 @@ flowchart LR
     W --> PG
 ```
 
-Phase 01 Compose contains `postgres` and `backend` only. Elasticsearch, Redis, workers,
-frontend, and proxy are added in the phase that first needs them, to avoid unused infrastructure.
+Compose today (Phase 03): `postgres`, `elasticsearch`, `redis`, `backend`, `worker` and
+`frontend`. Other services (sensors, proxy) are added in the phase that first needs them, to
+avoid unused infrastructure.
 
 ## 7. Module dependency order
 

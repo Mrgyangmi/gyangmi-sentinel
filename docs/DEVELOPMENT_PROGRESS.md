@@ -21,7 +21,7 @@ Last updated: 2026-12-12
 | Push to GitHub | Waiting on owner |
 | Frontend: login (with MFA), app shell (15 pages), user management, settings | Done (10 unit + 4 E2E tests) |
 
-## Phase 02 — Security Data Pipeline (done, waiting for owner's Mac test)
+## Phase 02 — Security Data Pipeline (done)
 
 | Step | Status |
 |---|---|
@@ -37,7 +37,24 @@ Last updated: 2026-12-12
 | UI: Security Events overview, Log Explorer (search, sources, failures) | Done |
 | MFA setup QR code (owner feedback) | Done |
 | Tests: 78 backend, 11 unit, 7 browser end-to-end | Done (see TEST_RESULTS.md) |
-| Owner tests on Mac | Waiting on owner |
+| Owner tests on Mac | Done: 5 services healthy, MFA on, `ship` accepted=14 |
+
+## Phase 03 — Detection Engine and Alerts (done)
+
+| Step | Status |
+|---|---|
+| Migration 0003: rules, rule versions, executions, suppressions, alerts, alert history, notifications | Done (upgrade/downgrade/upgrade tested, `alembic check` clean) |
+| Rule format: validated JSON (match, threshold, sequence, new value), no raw query DSL | Done |
+| Rule versioning, restore, enable/disable, test on past events (dry run) | Done |
+| 11 built-in rules, seeded once per organization | Done |
+| Detection worker (`python -m app.worker`, every 30 s, one active worker via advisory lock) | Done |
+| Alert deduplication, risk score, evidence links, timeline | Done |
+| Triage: acknowledge, assign, comment, resolve (reason required for false positive/benign), reopen | Done |
+| Suppressions (with expiry; suppressed alerts are kept and counted) | Done |
+| In-app notifications, optional e-mail (SMTP), escalation of unacknowledged critical/high alerts | Done |
+| UI: Detection Rules (editor, test panel, versions, runs, suppressions), Alerts Center, notification bell | Done |
+| Tests: 108 backend, 11 unit, 9 browser end-to-end | Done (see TEST_RESULTS.md) |
+| Owner tests on Mac | In the consolidated test guide at the end of Phase 09 |
 
 ## Module status
 
@@ -45,20 +62,18 @@ Last updated: 2026-12-12
 |---|---|---|---|---|
 | 09 User and Access Management | Done | Done | Done | Done |
 | 02 Log Management (agent collection arrives in Phase 05) | Done | Done | Done | Done |
+| 03 Detection Engine | Done | Done | Done | Done |
+| 04 Alert Management | Done | Done | Done | Done |
 | All other modules | Not started | Not started | — | Designed in blueprint |
 
 ## Next implementation task
 
-**Phase 03 — Detection Engine and Alerts, step 03.1.** Migration 0003 with `detection_rules`,
-`rule_versions`, `alerts`, `alert_comments`; a YAML rule format (Sigma-inspired subset:
-field match, threshold over a time window, sequence) with validation; a scheduled evaluator
-that queries Elasticsearch per organization; the first rules (SSH brute force, password spray,
-new admin group member, firewall port scan) tested against the synthetic samples; then the
-Alerts Center UI (triage states, assignment, comments).
+**Phase 04 — Security Overview dashboard.** Aggregations over events and alerts per organization
+(alert trend, severity mix, top sources, top rules, ingestion health, open-alert age), each card
+linking to the filtered Log Explorer or Alerts Center.
 
 ## Remaining tasks (high level)
 
-- Phase 03 detection engine and alerts
 - Phase 04 dashboard
 - Phase 05 endpoint (Rust agent) and network (Zeek, Suricata) monitoring
 - Phase 06 incidents and threat intelligence

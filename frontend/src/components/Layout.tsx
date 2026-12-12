@@ -1,6 +1,7 @@
 import { LogOut, Menu, ShieldCheck, X } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
+import { NotificationBell } from "./NotificationBell";
 import { useAuth } from "../lib/auth";
 import { visibleNavItems } from "../lib/navigation";
 
@@ -34,7 +35,7 @@ export function Layout() {
           </li>
         ))}
       </ul>
-      <div className="border-t border-slate-800 p-4 text-xs text-slate-500">v0.2.0 · Phase 02</div>
+      <div className="border-t border-slate-800 p-4 text-xs text-slate-500">v0.3.0 · Phase 03</div>
     </nav>
   );
 
@@ -53,6 +54,7 @@ export function Layout() {
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
           <div className="ml-auto flex items-center gap-4">
+            <NotificationBell />
             <div className="text-right text-sm">
               <div className="font-medium text-slate-200">{user?.full_name}</div>
               <div className="text-xs text-slate-500">

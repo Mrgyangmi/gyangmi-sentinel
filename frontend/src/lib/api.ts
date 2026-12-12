@@ -96,20 +96,26 @@ export async function refreshTokens(): Promise<boolean> {
   return refreshInFlight;
 }
 
+type QueryValue = string | number | boolean | null | undefined;
+
 export interface RequestOptions {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   body?: unknown;
-  query?: Record<string, string | number | boolean | null | undefined>;
+  query?: Record<string, QueryValue | readonly QueryValue[]>;
   auth?: boolean;
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = "GET", body, query, auth = true } = options;
   const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query ?? {})) {
-    if (value !== undefined && value !== null && value !== "") params.set(key, String(value));
+  for (const [key, raw] of Object.entries(query ?? {})) {
+    const values = Array.isArray(raw) ? raw : [raw];
+    for (const value of values) {
+      if (value !== undefined && value !== null && value !== "") params.append(key, String(value));
+    }
   }
-  const url = `${API_BASE}${path}${params.size ? `?${params}` : ""}`;
+  const separator = path.includes("?") ? "&" : "?";
+  const url = `${API_BASE}${path}${params.size ? `${separator}${params}` : ""}`;
 
   const send = () => {
     const headers: Record<string, string> = {};
