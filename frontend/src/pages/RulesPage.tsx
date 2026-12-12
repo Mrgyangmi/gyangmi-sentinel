@@ -3,6 +3,7 @@ import { FlaskConical, Plus, X } from "lucide-react";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { SEVERITIES, SeverityBadge } from "../components/alerts";
+import { RuleAttackSection } from "../components/attack";
 import { Badge, Button, EmptyState, ErrorState, Field, Modal, PageHeader, Spinner, inputClass } from "../components/ui";
 import { apiRequest } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -161,6 +162,7 @@ function RuleDrawer({ rule, onClose, onEdit }: { rule: DetectionRule; onClose: (
           {rule.last_error && <ErrorState message={`Last run failed: ${rule.last_error}`} />}
           <pre className="overflow-x-auto rounded-md bg-slate-950 p-3 text-xs text-slate-300">{JSON.stringify(rule.definition, null, 2)}</pre>
           <TestPanel definition={rule.definition} />
+          {can("mitre:read") && <RuleAttackSection ruleId={rule.id} canEdit={can("mitre:write")} />}
           <section>
             <h3 className="mb-2 font-medium text-slate-200">Versions</h3>
             <ul className="divide-y divide-slate-800 rounded-md border border-slate-800">
@@ -238,6 +240,11 @@ function RulesTab() {
                     <td className="px-4 py-3">
                       <button className="text-left text-slate-100 hover:underline" onClick={() => setOpen(r)}>{r.name}</button>
                       <div className="text-xs text-slate-500">v{r.current_version}{r.builtin_key ? " · built-in" : ""} · risk {r.risk_score}</div>
+                      {r.attack_techniques.length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1" aria-label="ATT&CK techniques">
+                          {r.attack_techniques.map((t) => <span key={t} className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-slate-300">{t}</span>)}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-slate-400">{TYPE_LABEL[r.rule_type]}</td>
                     <td className="px-4 py-3"><SeverityBadge severity={r.severity} /></td>

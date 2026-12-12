@@ -58,7 +58,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: "/threat-intel", label: "Threat Intelligence", icon: Globe, phase: "06", ready: true,
     permission: "intel:read",
     summary: "Indicators with source, confidence and expiry; feed management." },
-  { path: "/mitre", label: "MITRE ATT&CK", icon: ListTree, phase: "07", ready: false,
+  { path: "/mitre", label: "MITRE ATT&CK", icon: ListTree, phase: "07", ready: true,
     permission: "mitre:read",
     summary: "Technique mapping, coverage and detection gap analysis." },
   { path: "/response", label: "Response Workflows", icon: Workflow, phase: "08", ready: false,

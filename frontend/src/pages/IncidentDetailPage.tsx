@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { SEVERITIES, SeverityBadge, StatusBadge } from "../components/alerts";
+import { IncidentTechniquesPanel } from "../components/attack";
 import {
   CLASSIFICATIONS,
   IncidentStatusBadge,
@@ -289,6 +290,12 @@ export function IncidentDetailPage() {
           {unlink.error && <ErrorState message={errorMessage(unlink.error)} />}
         </Panel>
       </div>
+
+      {can("mitre:read") && (
+        <Panel title={`MITRE ATT&CK techniques (${inc.techniques.length})`}>
+          <IncidentTechniquesPanel inc={inc} canWrite={canWrite} onChange={(d) => done(d as IncidentDetail)} />
+        </Panel>
+      )}
 
       <EvidencePanel inc={inc} canWrite={canWrite} />
 

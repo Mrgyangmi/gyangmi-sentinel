@@ -23,6 +23,7 @@ from app.models import (
     Notification,
     Permission,
     Role,
+    RuleTechnique,
     SuppressionRule,
     User,
 )
@@ -142,6 +143,13 @@ def apply_match(
             last_seen=match.last_seen,
             suppression_id=suppression.id if suppression else None,
             synthetic=match.synthetic,
+            attack_techniques=list(
+                db.scalars(
+                    select(RuleTechnique.technique_id)
+                    .where(RuleTechnique.rule_id == rule.id)
+                    .order_by(RuleTechnique.technique_id)
+                ).all()
+            ),
         )
         db.add(alert)
         db.flush()

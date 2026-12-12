@@ -9,6 +9,13 @@ from app.models.access import (
     role_permissions,
     user_roles,
 )
+from app.models.attack import (
+    AttackTactic,
+    AttackTechnique,
+    AttackVersion,
+    IncidentTechnique,
+    RuleTechnique,
+)
 from app.models.audit import AuditLog
 from app.models.detection import (
     Alert,
@@ -33,6 +40,11 @@ from app.models.logs import IngestionFailure, LogSource, SecurityEventBatch
 from app.models.organization import Organization
 
 __all__ = [
+    "AttackTactic",
+    "AttackTechnique",
+    "AttackVersion",
+    "IncidentTechnique",
+    "RuleTechnique",
     "EvidenceCustody",
     "Incident",
     "IncidentAlert",

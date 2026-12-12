@@ -178,6 +178,7 @@ export interface DetectionRule {
   is_enabled: boolean;
   current_version: number;
   builtin_key: string | null;
+  attack_techniques: string[];
   last_run_at: string | null;
   last_run_status: "success" | "error" | null;
   last_error: string | null;
@@ -249,6 +250,7 @@ export interface Alert {
   resolved_at: string | null;
   escalated_at: string | null;
   synthetic: boolean;
+  attack_techniques: string[];
   created_at: string;
   updated_at: string;
 }
@@ -359,6 +361,8 @@ export interface Overview {
   network: { events: number; bytes: number; ids_alerts: number; dns_failed: number; top_signatures: Record<string, number> } | null;
   incidents?: IncidentStats | null;
   intel?: { active: number; with_hits: number; unverified: number; feeds: number; feeds_failing: number } | null;
+  mitre?: { loaded: boolean; version: string | null; techniques_covered: number; techniques_total: number;
+            top_alert_techniques: { id: string; name: string | null; alerts: number }[] } | null;
   unavailable: string[];
 }
 
@@ -526,6 +530,7 @@ export interface IncidentDetail extends Incident {
   alerts: { id: string; title: string; severity: Severity; status: AlertStatus; event_count: number; first_seen: string; last_seen: string; synthetic: boolean }[];
   notes: { id: string; author_id: string | null; author_name: string | null; body: string; created_at: string }[];
   evidence: Evidence[];
+  techniques: IncidentTechnique[];
   allowed_transitions: IncidentStatus[];
 }
 
@@ -599,4 +604,96 @@ export interface ThreatFeed {
   last_count: number | null;
   indicator_count: number;
   created_at: string;
+}
+
+export type TechniqueConfidence = "suspected" | "likely" | "confirmed";
+
+export interface IncidentTechnique {
+  technique_id: string;
+  name: string | null;
+  url: string | null;
+  confidence: TechniqueConfidence;
+  note: string;
+  mapped_by_name: string | null;
+  created_at: string;
+}
+
+export interface AttackVersion {
+  domain: string;
+  version: string;
+  source: string;
+  stix_sha256: string;
+  released_at: string | null;
+  tactic_count: number;
+  technique_count: number;
+  is_current: boolean;
+  created_at: string;
+}
+
+export interface AttackStatus {
+  loaded: boolean;
+  current: AttackVersion | null;
+  history: AttackVersion[];
+  platforms: string[];
+  import_command: string;
+}
+
+export interface AttackTechnique {
+  external_id: string;
+  name: string;
+  url: string;
+  parent_id: string | null;
+  is_subtechnique: boolean;
+  tactics: string[];
+  platforms: string[];
+}
+
+export interface AttackTechniqueDetail extends AttackTechnique {
+  description: string;
+  revoked: boolean;
+  revoked_by: string | null;
+  deprecated: boolean;
+  modified: string | null;
+  subtechniques: AttackTechnique[];
+  rules: { id: string; name: string; is_enabled: boolean }[];
+  alerts_30d: number;
+}
+
+export type CoverageState = "covered" | "partial" | "none";
+
+export interface CoverageCell {
+  id: string;
+  name: string;
+  state: CoverageState;
+  rules_enabled: number;
+  rules_total: number;
+  alerts_30d: number;
+  subtechniques: number;
+  subtechniques_covered: string[];
+}
+
+export interface CoverageTactic {
+  id: string;
+  shortname: string;
+  name: string;
+  techniques: CoverageCell[];
+  covered: number;
+  total: number;
+}
+
+export interface Coverage {
+  version: string;
+  platform: string | null;
+  tactics: CoverageTactic[];
+  techniques_total: number;
+  techniques_covered: number;
+  note: string;
+}
+
+export interface CoverageGap {
+  id: string;
+  name: string;
+  tactic: string;
+  subtechniques: number;
+  rules_disabled: number;
 }

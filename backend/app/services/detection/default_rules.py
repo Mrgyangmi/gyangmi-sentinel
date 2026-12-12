@@ -12,6 +12,7 @@ AUTH_CATEGORY = {"field": "event.category", "op": "eq", "value": "authentication
 DEFAULT_RULES: list[dict[str, Any]] = [
     {
         "builtin_key": "auth-bruteforce-source",
+        "attack": ["T1110.001"],
         "name": "Repeated authentication failures from one source",
         "description": "Five or more failed logins (SSH, PAM, Windows, PostgreSQL) from the same "
         "source IP within 5 minutes. Typical of password guessing. Check whether the source "
@@ -30,6 +31,7 @@ DEFAULT_RULES: list[dict[str, Any]] = [
     },
     {
         "builtin_key": "auth-password-spray",
+        "attack": ["T1110.003"],
         "name": "Password spraying: many accounts from one source",
         "description": "Failed logins for three or more different accounts from the same source "
         "IP within 10 minutes.",
@@ -53,6 +55,7 @@ DEFAULT_RULES: list[dict[str, Any]] = [
     },
     {
         "builtin_key": "auth-success-after-failures",
+        "attack": ["T1110", "T1078"],
         "name": "Successful login after repeated failures",
         "description": "Three or more failed logins followed by a successful login from the same "
         "source IP within 15 minutes. The guessed password may have worked: verify with the "
@@ -84,6 +87,7 @@ DEFAULT_RULES: list[dict[str, Any]] = [
     },
     {
         "builtin_key": "iam-privileged-group-change",
+        "attack": ["T1098"],
         "name": "Account added to a privileged group",
         "description": "A user was added to Administrators, sudo, wheel or a similar group. "
         "Confirm the change was approved.",
@@ -102,6 +106,7 @@ DEFAULT_RULES: list[dict[str, Any]] = [
     },
     {
         "builtin_key": "iam-user-created",
+        "attack": ["T1136.001"],
         "name": "New local user account created",
         "description": "A local user account was created on a monitored host.",
         "severity": "medium",
@@ -114,6 +119,7 @@ DEFAULT_RULES: list[dict[str, Any]] = [
     },
     {
         "builtin_key": "defense-audit-log-cleared",
+        "attack": ["T1685.005"],
         "name": "Security audit log cleared",
         "description": "The Windows Security log was cleared (event 1102). Attackers do this to "
         "hide activity; administrators rarely need to.",
@@ -129,6 +135,7 @@ DEFAULT_RULES: list[dict[str, Any]] = [
     },
     {
         "builtin_key": "exec-suspicious-command",
+        "attack": ["T1059.001", "T1027", "T1105"],
         "name": "Suspicious command line (encoded PowerShell or download tools)",
         "description": "A process was started with an encoded PowerShell command or a tool often "
         "misused to download or run code (certutil, mshta, bitsadmin, regsvr32).",
@@ -155,6 +162,7 @@ DEFAULT_RULES: list[dict[str, Any]] = [
     },
     {
         "builtin_key": "priv-sudo-failure",
+        "attack": ["T1548.003"],
         "name": "Failed sudo attempt",
         "description": "A user tried to run a command with sudo and was refused (wrong password "
         "or not allowed). Can indicate privilege escalation attempts.",
@@ -173,6 +181,7 @@ DEFAULT_RULES: list[dict[str, Any]] = [
     },
     {
         "builtin_key": "auth-account-lockout",
+        "attack": ["T1110"],
         "name": "Account locked out",
         "description": "Windows locked an account after too many failed logins (event 4740).",
         "severity": "medium",
@@ -187,6 +196,7 @@ DEFAULT_RULES: list[dict[str, Any]] = [
     },
     {
         "builtin_key": "network-port-scan",
+        "attack": ["T1046"],
         "name": "Port scan: many blocked ports from one source",
         "description": "The firewall blocked connections to ten or more different destination "
         "ports from one source IP within 5 minutes.",
@@ -206,6 +216,7 @@ DEFAULT_RULES: list[dict[str, Any]] = [
     },
     {
         "builtin_key": "auth-new-source-for-user",
+        "attack": ["T1078"],
         "name": "Successful login from a new source IP for this user",
         "description": "A user logged in successfully from an IP address not seen for that user "
         "in the last 30 days (needs some login history first). Unusual but often legitimate "
@@ -247,6 +258,7 @@ DEFAULT_RULES: list[dict[str, Any]] = [
     },
     {
         "builtin_key": "fim-critical-file-changed",
+        "attack": ["T1098", "T1548.003", "T1053.003"],
         "name": "Critical system file changed",
         "description": "File integrity monitoring saw a change to an account, sudo, SSH or cron "
         "file. Expected during planned administration; otherwise check who changed it.",
@@ -331,6 +343,7 @@ DEFAULT_RULES: list[dict[str, Any]] = [
     },
     {
         "builtin_key": "dns-many-failed-lookups",
+        "attack": ["T1568.002"],
         "name": "Many failed DNS lookups from one host",
         "description": "Twenty or more different names returned NXDOMAIN for one client within 10 "
         "minutes. Can indicate malware trying generated domains, or a misconfigured service.",

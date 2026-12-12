@@ -109,6 +109,20 @@ Last updated: 2026-12-12
 | Tests: 170 backend, 21 unit, 14 browser end-to-end (dev server and Docker) | Done (see TEST_RESULTS.md) |
 | Owner tests on Mac | In the consolidated test guide at the end of Phase 09 |
 
+## Phase 07 — MITRE ATT&CK (done)
+
+| Step | Status |
+|---|---|
+| Migration 0006: ATT&CK versions, tactics, techniques; rule and incident technique mappings; `alerts.attack_techniques`; built-in mappings for existing rules | Done (upgrade/downgrade/upgrade tested, `alembic check` clean; data step verified on the Docker database: 18 mappings) |
+| Import of the official Enterprise ATT&CK STIX 2.1 bundle (`attack-import`, download from MITRE's `attack-stix-data` repository or `--file`/stdin) with SHA-256, version and idempotency | Done (v20.1 loaded in Docker: 15 tactics, 706 active techniques of which 479 sub-techniques, 149 revoked, 12 deprecated) |
+| Built-in rules mapped to techniques (13 rules); analysts change mappings per rule (validated: unknown, revoked with replacement, deprecated are refused; audited) | Done |
+| Alerts keep a snapshot of their rule's techniques at creation | Done |
+| Coverage matrix (covered / partial / not covered, per platform), gaps, technique search and detail, ATT&CK Navigator layer export | Done |
+| Incident techniques recorded by analysts with confidence (suspected / likely / confirmed) and note; history, audit, report section | Done |
+| UI: MITRE ATT&CK page, rule mapping editor, alert drawer techniques, incident techniques panel, overview card | Done |
+| Tests: 189 backend, 26 unit, 16 browser end-to-end (dev server and Docker) | Done (see TEST_RESULTS.md) |
+| Owner tests on Mac | In the consolidated test guide at the end of Phase 09 |
+
 ## Module status
 
 | Module | Backend | Frontend | Tests | Docs |
@@ -122,16 +136,16 @@ Last updated: 2026-12-12
 | 06 Endpoint Monitoring (Rust agent) | Done | Done | Done | Done |
 | 07 Incident Management | Done | Done | Done | Done |
 | 08 Threat Intelligence | Done | Done | Done | Done |
+| 10 MITRE ATT&CK Mapping | Done | Done | Done | Done |
 | All other modules | Not started | Not started | — | Designed in blueprint |
 
 ## Next implementation task
 
-**Phase 07 — MITRE ATT&CK.** Load the ATT&CK Enterprise matrix from the official STIX data,
-map rules and alerts to techniques (a mapping describes what a rule looks for; it is not proof
-that a technique was used), coverage view and detection-gap analysis.
+**Phase 08 — Response and reports.** Response playbooks whose disruptive steps need explicit
+analyst approval (no destructive or unauthorized actions), scheduled and on-demand reports
+(PDF/CSV), and compliance evidence clearly labelled as evidence, not certification.
 
 ## Remaining tasks (high level)
 
-- Phase 07 MITRE ATT&CK
 - Phase 08 response and reports
 - Phase 09 final engineering and v1.0 release

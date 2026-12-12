@@ -166,6 +166,29 @@ domains with `dns.question.name`, `url.domain`, `tls.client.server_name`; URLs w
 Rule definition: `{"type": "indicator_match", "indicator_types": [...], "min_confidence": 50,
 "include_unverified": true}`. Alerts group by `sentinel.indicator`.
 
+## MITRE ATT&CK (Phase 07)
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/mitre/status` | mitre:read | Loaded release (version, source, SHA-256), import history, platforms, import command |
+| GET | `/api/v1/mitre/tactics` | mitre:read | Tactics in matrix order |
+| GET | `/api/v1/mitre/techniques` | mitre:read | Paged; `q` (name, or ID prefix such as `T1110`), `tactic` (shortname), `platform`, `subtechniques=true|false`. Revoked and deprecated techniques are left out |
+| GET | `/api/v1/mitre/techniques/{id}` | mitre:read | Details, sub-techniques, this organization's mapped rules (enabled or not), alerts in 30 days |
+| GET | `/api/v1/mitre/coverage` | mitre:read + rules:read | Matrix: per tactic, techniques with `state` (`covered`, `partial`, `none`), enabled/total rules, alerts in 30 days; `platform` filter |
+| GET | `/api/v1/mitre/gaps` | mitre:read + rules:read | Techniques with no enabled rule; `platform`, `tactic` filters; `rules_disabled` counts mapped but disabled rules |
+| GET | `/api/v1/mitre/navigator-layer` | mitre:read + rules:read | ATT&CK Navigator layer (format 4.5) of enabled-rule coverage; `platform` filter |
+| GET | `/api/v1/rules/{id}/attack` | rules:read + mitre:read | The rule's techniques with names |
+| PUT | `/api/v1/rules/{id}/attack` | rules:read + mitre:write | `{technique_ids: [...]}` replaces the mapping (max 50). Unknown, revoked (the message names the replacement) and deprecated IDs are refused. Audited |
+| POST | `/api/v1/incidents/{id}/attack` | incidents:write + mitre:read | `{technique_id, confidence: suspected|likely|confirmed, note}` → incident detail |
+| DELETE | `/api/v1/incidents/{id}/attack/{technique_id}` | incidents:write | Remove a recorded technique → incident detail |
+
+Rules (`RuleOut`) and alerts include `attack_techniques` (IDs). An alert's list is a snapshot of
+its rule's mapping when the alert was created. Incident detail includes `techniques`. The
+Security Overview includes a `mitre` section (callers with `mitre:read` and `rules:read`).
+Until ATT&CK is loaded, framework endpoints return 400 `attack_not_loaded` with the import
+command. The framework is loaded with the CLI, not the API:
+`python -m app.cli attack-import [--version 20.1 | --file enterprise-attack.json | --file -]`.
+
 ## Event search filters
 
 `start`, `end` (ISO 8601), `q` (text, quoted phrases allowed), `dataset`, `category`,
@@ -189,5 +212,6 @@ is down, so collectors retry.
 `last_admin`, `self_deactivation`, `rate_limited`, `payload_too_large`, `invalid_cursor`, `invalid_query`,
 `storage_unavailable`, `search_unavailable`, `summary_required`, `note_required`,
 `invalid_indicator`, `invalid_feed_url`, `feed_indicator`, `invalid_base64`, `hash_mismatch`,
-`evidence_too_large`, `empty_file`, `internal_error`. A missing, wrong or disabled source key returns 401
+`evidence_too_large`, `empty_file`, `attack_not_loaded`, `unknown_technique`,
+`revoked_technique`, `deprecated_technique`, `internal_error`. A missing, wrong or disabled source key returns 401
 `unauthorized` without saying which.

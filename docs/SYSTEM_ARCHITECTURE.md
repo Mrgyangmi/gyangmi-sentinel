@@ -132,6 +132,26 @@ events for exact matches in the IP, domain, URL and hash fields, raises one aler
 value and increments the indicator's hit count. Imported and feed indicators stay unverified
 until an analyst reviews them.
 
+### MITRE ATT&CK (Phase 07)
+
+An administrator runs `python -m app.cli attack-import`. The CLI downloads `index.json` and
+the Enterprise ATT&CK STIX 2.1 bundle from MITRE's `attack-stix-data` repository over https
+(only that host and path are accepted), or reads a local file / standard input for offline
+servers. The parser takes tactics in matrix order from the `x-mitre-matrix` object, techniques
+from `attack-pattern` objects, and replacements from `revoked-by` relationships. The import is
+one transaction, recorded with its version and SHA-256; importing the same file again changes
+nothing. Framework tables are global reference data; mappings are per organization.
+
+Rules map to technique IDs (`rule_techniques`: built-in mappings come with the rule
+definitions, analysts change them through the API, every change is audited). When the worker
+creates an alert it copies the rule's technique IDs into `alerts.attack_techniques`, so later
+mapping changes do not rewrite history. Coverage is computed on request: a technique is
+covered when an enabled rule maps to it, partial when only its sub-techniques are covered.
+Alert counts per technique use PostgreSQL `jsonb_array_elements_text` over the last 30 days.
+The same data is exported as an ATT&CK Navigator layer. Techniques found in an investigation
+are recorded on the incident by analysts with a confidence level; mappings alone never mark
+an incident.
+
 ## 4. Authentication and authorization flow
 
 ```mermaid

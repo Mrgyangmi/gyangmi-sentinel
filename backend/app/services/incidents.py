@@ -25,10 +25,11 @@ from app.models import (
     IncidentEvidence,
     IncidentHistory,
     IncidentNote,
+    IncidentTechnique,
     Organization,
     User,
 )
-from app.services import audit
+from app.services import attack, audit
 from app.services import events as event_service
 from app.services.alerts import users_with_permission
 from app.services.principal import Principal
@@ -343,6 +344,44 @@ def add_note(db: Session, principal: Principal, incident_id: uuid.UUID, body: st
     return note
 
 
+def add_technique(
+    db: Session, principal: Principal, incident_id: uuid.UUID, technique_id: str,
+    confidence: str, note: str,
+) -> None:  # fmt: skip
+    """Record an analyst's judgement that the incident involved an ATT&CK technique."""
+    incident = get_incident(db, principal, incident_id, lock=True)
+    (tid,) = attack.validate_ids(db, [technique_id])
+    attack.ensure_unique(db, incident.id, tid)
+    db.add(
+        IncidentTechnique(
+            organization_id=incident.organization_id, incident_id=incident.id, technique_id=tid,
+            confidence=confidence, note=note.strip(), mapped_by=principal.user_id,
+        )
+    )  # fmt: skip
+    incident.updated_at = datetime.now(UTC)
+    _history(db, incident, "technique", f"ATT&CK {tid} recorded ({confidence})",
+             principal.user_id, technique_id=tid, confidence=confidence)  # fmt: skip
+    _audit(db, principal, "incident.technique_add", incident, technique_id=tid,
+           confidence=confidence)  # fmt: skip
+    db.commit()
+
+
+def remove_technique(
+    db: Session, principal: Principal, incident_id: uuid.UUID, technique_id: str
+) -> None:
+    incident = get_incident(db, principal, incident_id, lock=True)
+    tid = technique_id.strip().upper()
+    row = db.get(IncidentTechnique, (incident.id, tid))
+    if row is None:
+        raise not_found("Technique is not recorded for this incident")
+    db.delete(row)
+    incident.updated_at = datetime.now(UTC)
+    _history(db, incident, "technique", f"ATT&CK {tid} removed", principal.user_id,
+             technique_id=tid)  # fmt: skip
+    _audit(db, principal, "incident.technique_remove", incident, technique_id=tid)
+    db.commit()
+
+
 def notes(db: Session, incident: Incident) -> list[IncidentNote]:
     return list(
         db.scalars(
@@ -600,6 +639,14 @@ def report_markdown(db: Session, principal: Principal, incident_id: uuid.UUID) -
         + (" (synthetic test data)" if a.synthetic else "")
         for a in alerts
     ] or ["_None._"]
+    techniques = attack.incident_techniques(db, incident.id)
+    lines += ["", f"## MITRE ATT&CK techniques ({len(techniques)})", ""]
+    lines += [
+        f"- {t['technique_id']} {t['name'] or '(not in the loaded ATT&CK version)'}: "
+        f"{t['confidence']}, recorded by {t['mapped_by_name'] or 'unknown'}"
+        + (f" — {t['note']}" if t["note"] else "")
+        for t in techniques
+    ] or ["_None recorded._"]
     lines += ["", "## Evidence", ""]
     lines += [
         f"- {e.name} ({e.kind}, {e.size} bytes) sha256 `{e.sha256}` collected "

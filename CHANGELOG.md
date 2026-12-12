@@ -5,6 +5,18 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Phase 07 (MITRE ATT&CK)
+
+- `python -m app.cli attack-import` loads the official Enterprise ATT&CK STIX 2.1 data from
+  MITRE's `attack-stix-data` repository (or a local file / standard input), stores its version
+  and SHA-256, and keeps revoked and deprecated techniques out of new mappings.
+- Built-in rules are mapped to ATT&CK techniques; analysts can change a rule's mapping.
+- New alerts record the techniques of the rule that raised them.
+- MITRE ATT&CK page: coverage matrix (covered, partial, not covered; platform filter),
+  detection gaps, technique search and details, ATT&CK Navigator layer download.
+- Incidents: analysts record techniques with a confidence level; included in the report.
+- Overview card with coverage and the most frequent techniques in alerts.
+
 ### Added — Phase 06 (Incidents and Threat Intelligence)
 
 - Incident Center: incidents with per-organization numbers, classification, severity, assignee,

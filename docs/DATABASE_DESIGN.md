@@ -196,13 +196,27 @@ so the planned `network_sensors` table was not needed.
 `incident_timeline` table was not needed: the timeline is built from `incident_history` and the
 linked alerts' first and last seen times.
 
+## 3f. Phase 07 tables (implemented, migration 0006)
+
+| Table | Columns | Rules |
+|---|---|---|
+| attack_versions | domain (`enterprise-attack`), version, source, stix_sha256, released_at, tactic_count, technique_count, is_current | unique (domain, version); one current version. Global reference data (no organization) |
+| attack_tactics | version_id (cascade), external_id (TA0006), shortname, name, description, url, position | matrix order from the STIX matrix object |
+| attack_techniques | version_id (cascade), external_id (T1110 / T1110.001), name, description, url, parent_id, is_subtechnique, tactics (JSONB shortnames), platforms (JSONB), revoked, revoked_by, deprecated, modified | revoked/deprecated kept so old mappings stay explainable |
+| rule_techniques | organization_id, rule_id (cascade), technique_id, source (builtin/analyst), mapped_by, created_at | primary key (rule_id, technique_id) |
+| incident_techniques | organization_id, incident_id (cascade), technique_id, confidence (suspected/likely/confirmed), note, mapped_by, created_at | primary key (incident_id, technique_id); recorded by analysts only |
+
+`alerts.attack_techniques` (JSONB list, default `[]`) is a snapshot of the rule's mapping when
+the alert was created. Technique IDs are stored as strings (not foreign keys) so that mappings
+and history survive a framework update; validation happens in the service against the current
+version. Importing a new release replaces the previous release's tactic and technique rows and
+keeps its `attack_versions` row for history. The migration's data step maps existing built-in
+rules (verified on the Docker database: 18 mappings for 13 rules).
+
 ## 4. Planned tables (later phases)
 
 | Table | Phase | Key columns |
 |---|---|---|
-| attack_framework_versions | 07 | domain, version, source_url, imported_at, stix_sha256 |
-| attack_tactics / attack_techniques | 07 | external_id (TA0001 / T1110.001), name, parent_id, platforms, version_id, deprecated |
-| rule_attack_mappings / alert_attack_mappings / incident_attack_mappings | 07 | link tables with `confidence` and `mapped_by` |
 | response_playbooks | 08 | org, name, trigger, steps jsonb, requires_approval, is_enabled |
 | response_approvals | 08 | org, playbook_id, target, requested_by, approved_by, decision, decided_at, reason |
 | response_executions | 08 | approval_id, step, status, started/finished, output (redacted), error, rollback_of |

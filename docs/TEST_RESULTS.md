@@ -2,6 +2,32 @@
 
 Only results from commands that were actually executed are recorded here.
 
+## 2026-12-12 — Phase 07 (MITRE ATT&CK)
+
+| Item | Value |
+|---|---|
+| Backend | `SENTINEL_REQUIRE_ES=1 SENTINEL_REQUIRE_REDIS=1 pytest -W error` → **189 passed** (19 new ATT&CK tests); `ruff check` and `ruff format --check` clean. No dependency changes |
+| Migration 0006 | upgrade → downgrade to 0005 → upgrade, `alembic check` → no changes. On the Docker database (existing data) the data step added 18 built-in mappings for 13 rules |
+| Real ATT&CK import (Docker) | `attack-import --file -` with the official `enterprise-attack-20.1.json` (sha256 `539a843a…`) → 15 tactics, 706 active techniques (479 sub-techniques), 149 revoked, 12 deprecated; second run → "already loaded (same file)". Download path: `attack-import` (no arguments) against a scratch database fetched the latest release from MITRE's repository (v20.1, same SHA-256) in 4.5 s |
+| Frontend | lint clean, typecheck clean, `npm test` → **26 passed**, build OK (first download 384 kB JS, 120 kB gzip; the ATT&CK page loads on demand) |
+| E2E vs dev server | **16 passed** |
+| E2E vs Docker stack | `E2E_BASE_URL=http://localhost:8080` → **16 passed** |
+| Flaky test found and fixed | In two full runs, "the incident list filters…" failed once: with pages loading on demand, the test selected the "Status" filter before the Incident Center had replaced the Overview (it matched the Overview's "Collection status" panel). The test now waits for the page heading and matches the label exactly; then 16/16 on both targets |
+| Bugs found | Rule mapping accepted malformed IDs as "unknown technique" (now a 422 validation error); the read-only backend container could not read a copied file, so `--file -` (standard input) was added |
+
+ATT&CK tests use a labelled fixture: a 36-technique subset of the official v20.1 bundle with
+shortened descriptions (`backend/tests/fixtures/attack-enterprise-subset.json`). They cover:
+STIX parsing (matrix order, sub-techniques, revoked-by, deprecated), rejection of non-JSON,
+non-bundle and matrix-less files, idempotent import and parent links, the official-URL check
+(http, other hosts and other repositories refused; version string validated), CLI import from a
+file and from standard input, the "not loaded" error, tactic/technique listing and search
+(revoked and deprecated hidden), technique detail, built-in rule mappings (all built-in IDs are
+active in v20.1), mapping validation (unknown, revoked with replacement, deprecated, malformed)
+and audit, viewer write refusals, coverage states (covered, partial, none), disabled rules not
+counted, gaps with tactic filter, Navigator layer, platform filter, alert technique snapshot and
+30-day counts in coverage and the overview, incident techniques (duplicate, revoked, bad
+confidence, timeline, report, removal) and tenant isolation.
+
 ## 2026-12-12 — Phase 06 (Incidents and Threat Intelligence)
 
 | Item | Value |

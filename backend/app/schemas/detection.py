@@ -284,6 +284,7 @@ class RuleOut(ORMModel):
     last_error: str | None
     created_at: datetime
     updated_at: datetime
+    attack_techniques: list[str] = Field(default_factory=list)
 
 
 class RuleVersionOut(ORMModel):
@@ -364,6 +365,7 @@ class AlertOut(ORMModel):
     resolved_at: datetime | None
     escalated_at: datetime | None
     synthetic: bool
+    attack_techniques: list[str] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
 

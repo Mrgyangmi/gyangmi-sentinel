@@ -76,7 +76,8 @@ test("an indicator match becomes an incident with evidence and a resolution", as
 
   // 3. The built-in indicator rule raises an alert (the worker runs on an interval).
   await nav(page, /Alerts Center/).click();
-  await page.getByLabel("Status").selectOption("all");
+  await expect(page.getByRole("heading", { name: "Alerts Center" })).toBeVisible();
+  await page.getByLabel("Status", { exact: true }).selectOption("all");
   const title = `Threat intelligence indicator observed: ${indicatorIp}`;
   await expect(async () => {
     await page.getByLabel("Search alerts").fill("");
@@ -134,7 +135,9 @@ test("an indicator match becomes an incident with evidence and a resolution", as
 test("the incident list filters, and the API refuses unauthenticated changes", async ({ page }) => {
   await signIn(page);
   await nav(page, /Incident Center/).click();
-  await page.getByLabel("Status").selectOption("resolved");
+  // Pages load on demand: wait for this page before using its filters.
+  await expect(page.getByRole("heading", { name: "Incident Center" })).toBeVisible();
+  await page.getByLabel("Status", { exact: true }).selectOption("resolved");
   await page.getByLabel("Search incidents").fill(indicatorIp);
   await expect(page.getByRole("button", { name: `Threat intelligence indicator observed: ${indicatorIp}` }).first()).toBeVisible();
   // Authorization is enforced by the backend, not only by hiding buttons.

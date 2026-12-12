@@ -1,7 +1,7 @@
 import uuid
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, Query, Response, status
+from fastapi import APIRouter, Depends, Path, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -9,6 +9,7 @@ from app.api.deps import require_permission
 from app.core.errors import forbidden
 from app.db.session import get_db
 from app.models import Incident, User
+from app.schemas.attack import IncidentTechniqueCreate
 from app.schemas.common import Page, PageParams
 from app.schemas.incidents import (
     AlertEvidenceCreate,
@@ -34,6 +35,7 @@ from app.schemas.incidents import (
     as_dict,
 )
 from app.services import alerts as alert_service
+from app.services import attack
 from app.services import incidents as svc
 from app.services.principal import Principal
 
@@ -79,6 +81,7 @@ def _detail(db: Session, incident: Incident) -> dict[str, Any]:
             )
             for e in evidence
         ],  # fmt: skip
+        "techniques": attack.incident_techniques(db, incident.id),
         "allowed_transitions": list(svc.TRANSITIONS[incident.status]),
     }
 
@@ -191,6 +194,29 @@ def add_note(
 ) -> dict[str, Any]:
     note = svc.add_note(db, principal, incident_id, body.body)
     return as_dict(note, NoteOut, author_name=db.get(User, principal.user_id).full_name)
+
+
+@router.post("/{incident_id}/attack", response_model=IncidentDetail)
+def add_technique(
+    incident_id: uuid.UUID,
+    body: IncidentTechniqueCreate,
+    principal: Principal = Depends(require_permission(WRITE, "mitre:read")),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    """Record that the investigation found (or suspects) this ATT&CK technique."""
+    svc.add_technique(db, principal, incident_id, body.technique_id, body.confidence, body.note)
+    return _detail(db, svc.get_incident(db, principal, incident_id))
+
+
+@router.delete("/{incident_id}/attack/{technique_id}", response_model=IncidentDetail)
+def remove_technique(
+    incident_id: uuid.UUID,
+    technique_id: str = Path(pattern=r"^[Tt]\d{4}(\.\d{3})?$"),
+    principal: Principal = Depends(require_permission(WRITE)),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    svc.remove_technique(db, principal, incident_id, technique_id)
+    return _detail(db, svc.get_incident(db, principal, incident_id))
 
 
 def _evidence_out(db: Session, evidence: Any) -> dict[str, Any]:

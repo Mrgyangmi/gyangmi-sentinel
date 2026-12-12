@@ -238,6 +238,31 @@ export function OverviewPage() {
             </div>
           )}
 
+          {data.mitre && (
+            <Panel title="MITRE ATT&CK coverage" action={<Link className="text-xs text-sky-400 hover:text-sky-300" to="/mitre">MITRE ATT&CK</Link>}>
+              {!data.mitre.loaded ? (
+                <p className="text-sm text-slate-400">ATT&CK data is not loaded yet. Open the MITRE ATT&CK page for the one-time import command.</p>
+              ) : (
+                <div className="grid gap-4 text-sm sm:grid-cols-3">
+                  <dl>
+                    <dt className="text-xs text-slate-500">Techniques with an enabled rule (v{data.mitre.version})</dt>
+                    <dd className="text-slate-200">{data.mitre.techniques_covered} / {data.mitre.techniques_total}</dd>
+                  </dl>
+                  <div className="sm:col-span-2">
+                    <div className="text-xs text-slate-500">Most frequent techniques in alerts (30 days, mapped from rules, not proof)</div>
+                    {data.mitre.top_alert_techniques.length === 0 ? <p className="text-slate-400">No mapped alerts.</p> : (
+                      <ul className="mt-1 space-y-0.5">
+                        {data.mitre.top_alert_techniques.map((t) => (
+                          <li key={t.id} className="flex justify-between gap-2 text-slate-300"><span><span className="font-mono text-xs text-slate-500">{t.id}</span> {t.name ?? ""}</span><span>{t.alerts}</span></li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              )}
+            </Panel>
+          )}
+
           {(data.incidents || data.intel) && (
             <div className="grid gap-4 lg:grid-cols-2">
               {data.incidents && (

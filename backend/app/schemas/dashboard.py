@@ -124,6 +124,20 @@ class IntelSection(BaseModel):
     feeds_failing: int
 
 
+class MitreTopTechnique(BaseModel):
+    id: str
+    name: str | None
+    alerts: int
+
+
+class MitreSection(BaseModel):
+    loaded: bool
+    version: str | None
+    techniques_covered: int
+    techniques_total: int
+    top_alert_techniques: list[MitreTopTechnique]
+
+
 class Overview(BaseModel):
     range: Literal["24h", "7d", "30d"]
     start: datetime
@@ -138,5 +152,6 @@ class Overview(BaseModel):
     network: NetworkSection | None
     incidents: IncidentsSection | None = None
     intel: IntelSection | None = None
+    mitre: MitreSection | None = None
     system: SystemSection
     unavailable: list[str]

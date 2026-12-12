@@ -14,7 +14,7 @@ whose tests have been executed and recorded in `TEST_RESULTS.md`.
 | 04 | Main Dashboard | 01 | 7 | All dashboard widgets from real queries — **Done** |
 | 05 | Infrastructure Monitoring | 06, 05 | 25 | Rust agent enrollment on Linux; Zeek/Suricata ingest from lab PCAP; Windows after Linux tested — **Done** (Linux; Windows later) |
 | 06 | Investigation | 07, 08 | 18 | Incident timeline, notes, evidence; TI feeds with confidence and expiry — **Done** |
-| 07 | Security Intelligence | 10 | 8 | Official ATT&CK STIX import, mapping, coverage and gap reports |
+| 07 | Security Intelligence | 10 | 8 | Official ATT&CK STIX import, mapping, coverage and gap reports — **Done** |
 | 08 | Response and Reporting | 11, 12 | 18 | Approval-gated playbooks; PDF/CSV reports from real records |
 | 09 | Final Engineering | all | 12 | Integration, performance, security tests; Docker; CI/CD; docs; v1.0.0 tag |
 

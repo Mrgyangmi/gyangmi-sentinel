@@ -130,3 +130,31 @@ Honest list of what is not done or not yet hardened. Updated every phase.
 9. **Feeds are downloaded by the worker one after another** before each detection cycle; a slow
    feed (up to 30 s timeout) delays that cycle.
 10. **Incident reports are Markdown.** PDF reports arrive with the reporting module (Phase 08).
+
+## Phase 07
+
+1. **A mapping describes intent, not effectiveness.** "Covered" means an enabled rule is
+   designed to detect the technique. It does not measure whether the rule works on your data,
+   your log sources, or against every variant of the technique. Validate rules with tests
+   (for example "Test on past events") and with authorized adversary-emulation exercises.
+2. **A mapped alert is not proof that a technique was used.** Alerts carry their rule's
+   techniques as a lead. Only an analyst records techniques on an incident, with a confidence
+   level (suspected, likely, confirmed).
+3. **ATT&CK data is loaded manually** with `python -m app.cli attack-import` (or `--file` for
+   offline servers). Sentinel does not update it automatically; re-run the import when MITRE
+   publishes a new release. The framework data is shared by all organizations on the server
+   (it is public reference data); mappings, coverage and incident techniques stay per
+   organization.
+4. **Only Enterprise ATT&CK is supported.** Mobile and ICS matrices are not imported.
+5. **Version changes are not migrated automatically.** When a new release revokes or
+   deprecates a technique that a rule or incident already uses, the existing mapping is kept
+   as it was (history must not change), and the coverage view no longer counts it. The rule
+   editor refuses revoked IDs and names the replacement, so analysts update mappings by hand.
+6. **Partial coverage is a simple rule:** a technique is "partial" when it has no rule of its
+   own but at least one of its sub-techniques does. Sub-techniques are not shown as separate
+   matrix cells (they are listed in the technique details).
+7. **Alert counts per technique** use the last 30 days and count an alert once for each
+   technique of its rule at the time the alert was created.
+8. **ATT&CK is © The MITRE Corporation** and is used under the ATT&CK Terms of Use; ATT&CK® is
+   a registered trademark of MITRE. The test fixture contains a small, shortened subset of the
+   official data for automated tests only.

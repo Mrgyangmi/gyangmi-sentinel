@@ -16,6 +16,7 @@ const EndpointsPage = lazy(() => import("./pages/EndpointsPage").then((m) => ({ 
 const IncidentDetailPage = lazy(() => import("./pages/IncidentDetailPage").then((m) => ({ default: m.IncidentDetailPage })));
 const IncidentsPage = lazy(() => import("./pages/IncidentsPage").then((m) => ({ default: m.IncidentsPage })));
 const LogExplorerPage = lazy(() => import("./pages/LogExplorerPage").then((m) => ({ default: m.LogExplorerPage })));
+const MitrePage = lazy(() => import("./pages/MitrePage").then((m) => ({ default: m.MitrePage })));
 const NetworkPage = lazy(() => import("./pages/NetworkPage").then((m) => ({ default: m.NetworkPage })));
 const RulesPage = lazy(() => import("./pages/RulesPage").then((m) => ({ default: m.RulesPage })));
 const ThreatIntelPage = lazy(() => import("./pages/ThreatIntelPage").then((m) => ({ default: m.ThreatIntelPage })));
@@ -32,6 +33,7 @@ const IMPLEMENTED: Record<string, () => ReactNode> = {
   "/endpoints": () => <EndpointsPage />,
   "/incidents": () => <IncidentsPage />,
   "/threat-intel": () => <ThreatIntelPage />,
+  "/mitre": () => <MitrePage />,
   "/users": () => <UsersPage />,
   "/settings": () => <SettingsPage />,
 };

@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { RESOLUTIONS, SEVERITIES, SeverityBadge, StatusBadge } from "../components/alerts";
 import { OutcomeBadge } from "../components/events";
+import { TechniqueList } from "../components/attack";
 import { Badge, Button, EmptyState, ErrorState, Field, PageHeader, Spinner, inputClass } from "../components/ui";
 import { apiRequest } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -253,6 +254,14 @@ function AlertDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                 )}
                 {act.error && <ErrorState message={errorMessage(act.error)} />}
               </div>
+            )}
+
+            {a.attack_techniques.length > 0 && (
+              <section>
+                <h3 className="mb-2 font-medium text-slate-200">MITRE ATT&CK</h3>
+                <TechniqueList ids={a.attack_techniques} />
+                <p className="mt-2 text-xs text-slate-500">The rule that raised this alert is designed to detect these techniques. This is a lead for the investigation, not proof that the technique was used.</p>
+              </section>
             )}
 
             <IncidentLinks alert={a} />

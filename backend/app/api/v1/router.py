@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
     alerts,
+    attack,
     audit,
     auth,
     dashboard,
@@ -31,3 +32,4 @@ api_router.include_router(endpoints.router)
 api_router.include_router(network.router)
 api_router.include_router(incidents.router)
 api_router.include_router(intel.router)
+api_router.include_router(attack.router)

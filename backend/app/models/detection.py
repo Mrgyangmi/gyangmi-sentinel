@@ -176,6 +176,11 @@ class Alert(UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, Base):
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     escalated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # ATT&CK technique IDs mapped to the rule when the alert was created (what the rule is
+    # designed to detect; not proof that the technique was used).
+    attack_techniques: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default="[]"
+    )
 
 
 class AlertHistory(UUIDPrimaryKeyMixin, Base):

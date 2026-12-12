@@ -93,6 +93,19 @@ The `worker` service runs the detection rules every 30 seconds. Check it with
 before Phase 03), run `docker compose exec backend python -m app.cli seed-rules`
 or click **Detection Rules → Add missing built-in rules**.
 
+Load MITRE ATT&CK once (about 50 MB download from MITRE's GitHub repository; it shows which
+attack techniques your rules cover):
+
+```bash
+docker compose exec backend python -m app.cli attack-import
+# Loaded ATT&CK Enterprise v20.1: 15 tactics, 706 techniques and sub-techniques (sha256 …).
+```
+
+Run it again when MITRE publishes a new release. Without internet access on the server,
+download `enterprise-attack.json` from <https://github.com/mitre-attack/attack-stix-data> on
+another computer and pass it in:
+`docker compose exec -T backend python -m app.cli attack-import --file - < enterprise-attack.json`.
+
 Open the web app at <http://localhost:8080> and sign in with organization `gyangmi-lab`,
 your admin email and password. You land on **Security Overview**; every number there comes from
 your own events, alerts, rules and sources (all zeros until you send logs).
@@ -196,7 +209,7 @@ ruff check . && ruff format --check .
 pytest -v
 ```
 
-Expected: `118 passed`. Tests write only to `sentinel-test-events-*` indices and Redis database 15,
+Expected: `189 passed`. Tests write only to `sentinel-test-events-*` indices and Redis database 15,
 so they do not touch your lab data. If anything fails, copy the full output into the project chat.
 
 Run the API locally (without Docker):
@@ -208,6 +221,7 @@ export SENTINEL_REDIS_URL=redis://localhost:6379/0
 alembic upgrade head
 python -m app.cli bootstrap --org-name "Gyangmi Lab" --org-slug gyangmi-lab \
   --email admin@example.com --name "Lab Admin"
+python -m app.cli attack-import      # one time: loads MITRE ATT&CK (needs internet)
 uvicorn app.main:app --reload
 # In a second terminal (same exports, same folder): the detection worker
 python -m app.worker
@@ -223,19 +237,19 @@ brew install node@22                 # one time; skip if `node --version` shows 
 cd frontend
 cp .env.example .env.local           # optional: pre-fills the organization on the login page
 npm install
-npm run lint && npm run typecheck && npm test     # expected: 11 tests passed
+npm run lint && npm run typecheck && npm test     # expected: 26 tests passed
 npm run dev
 ```
 
 Open <http://localhost:5173> and sign in.
 
-End-to-end tests (real browser + real backend; the backend must be running and the admin
-created with the bootstrap command):
+End-to-end tests (real browser + real backend; the backend and the worker must be running, the
+admin created with the bootstrap command, and ATT&CK loaded with `attack-import`):
 
 ```bash
 npx playwright install chromium      # one time
 E2E_ORG=gyangmi-lab E2E_ADMIN_EMAIL=admin@example.com E2E_ADMIN_PASSWORD='your-admin-password' \
-  npm run test:e2e                   # expected: 7 passed
+  npm run test:e2e                   # expected: 16 passed
 ```
 
 Sign-in is limited to 10 attempts per minute per IP. If you re-run the E2E tests at once and see

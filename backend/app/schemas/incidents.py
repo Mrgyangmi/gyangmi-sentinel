@@ -152,8 +152,19 @@ class TimelineItem(BaseModel):
     source: Literal["analyst", "system", "event"]
 
 
+class IncidentTechniqueOut(BaseModel):
+    technique_id: str
+    name: str | None
+    url: str | None
+    confidence: str
+    note: str
+    mapped_by_name: str | None
+    created_at: datetime
+
+
 class IncidentDetail(IncidentOut):
     alerts: list[LinkedAlertOut]
+    techniques: list[IncidentTechniqueOut]
     notes: list[NoteOut]
     evidence: list[EvidenceOut]
     allowed_transitions: list[str]

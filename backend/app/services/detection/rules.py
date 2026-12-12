@@ -12,7 +12,13 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import AppError, bad_request, conflict, not_found
 from app.core.search import index_pattern
-from app.models import DetectionExecution, DetectionRule, DetectionRuleVersion, Organization
+from app.models import (
+    DetectionExecution,
+    DetectionRule,
+    DetectionRuleVersion,
+    Organization,
+    RuleTechnique,
+)
 from app.schemas.detection import RuleCreate, RuleTestRequest, RuleUpdate, parse_definition
 from app.services import audit
 from app.services.detection.default_rules import DEFAULT_RULES
@@ -263,6 +269,9 @@ def seed_default_rules(
         db.add(rule)
         db.flush()
         db.add(_snapshot(rule, "Built-in rule", None))
+        for technique in data.get("attack", []):
+            db.add(RuleTechnique(organization_id=organization_id, rule_id=rule.id,
+                                 technique_id=technique, source="builtin"))  # fmt: skip
         added += 1
     if added or only:
         # With ``only`` the keys are recorded as offered even if nothing was added (for example

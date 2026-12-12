@@ -3,13 +3,14 @@
 **An open-source, modular, Python and Rust based Security Information and Event Management
 (SIEM) and security monitoring platform.**
 
-> Status: **Phase 06 — Incidents and Threat Intelligence (v0.6.0).** Authentication, MFA,
+> Status: **Phase 07 — MITRE ATT&CK (v0.7.0).** Authentication, MFA,
 > role-based access control, user management, audit logging, log ingestion and normalization
 > (eight log types including Zeek and Suricata) into Elasticsearch, event search, versioned
 > detection rules, a detection worker, alert triage, the Security Overview, a Rust endpoint agent
 > with Endpoint Inventory, Network Monitoring, the Incident Center (hashed evidence with chain
-> of custody) and Threat Intelligence (indicators, feeds, matching) are implemented and tested,
-> with a React UI. MITRE ATT&CK comes next. Not production ready.
+> of custody), Threat Intelligence (indicators, feeds, matching) and MITRE ATT&CK coverage
+> (official STIX data, rule and incident mappings, gaps, Navigator export) are implemented and
+> tested, with a React UI. Response workflows and reports come next. Not production ready.
 > See [Development progress](docs/DEVELOPMENT_PROGRESS.md).
 
 ## What it does (target for v1.0)
@@ -30,7 +31,7 @@ response playbooks, and produces reports and audit evidence.
 | 07 | Incident Management | Implemented (Phase 06) |
 | 08 | Threat Intelligence | Implemented (Phase 06) |
 | 09 | User and Access Management | **Implemented** (API + UI) |
-| 10 | MITRE ATT&CK Mapping | Planned (Phase 07) |
+| 10 | MITRE ATT&CK Mapping | Implemented (Phase 07) |
 | 11 | Automated Response | Planned (Phase 08) |
 | 12 | Reports and Compliance | Planned (Phase 08) |
 
@@ -69,6 +70,10 @@ Elasticsearch 9 · Redis 8 · Docker Compose · GitHub Actions. Planned: Rust ag
 | ![Incident center](docs/screenshots/incident-center.png) | ![Incident details](docs/screenshots/incident-details.png) |
 | **Threat Intelligence** | **Threat feeds** |
 | ![Threat intelligence](docs/screenshots/threat-intelligence.png) | ![Threat feeds](docs/screenshots/threat-feeds.png) |
+| **MITRE ATT&CK coverage** | **Technique details with mapped rules** |
+| ![MITRE ATT&CK coverage](docs/screenshots/mitre-coverage.png) | ![Technique details](docs/screenshots/mitre-technique.png) |
+| **Detection gaps** | **Techniques recorded on an incident** |
+| ![Detection gaps](docs/screenshots/mitre-gaps.png) | ![Incident techniques](docs/screenshots/incident-attack.png) |
 | **Login** | **User management** |
 | ![Login](docs/screenshots/login.png) | ![User management](docs/screenshots/user-management.png) |
 

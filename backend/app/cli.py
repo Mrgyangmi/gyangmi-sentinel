@@ -7,6 +7,8 @@ Usage:
     python -m app.cli seed-rules
     python -m app.cli ship [--source-key KEY] [--synthetic] FILE...
         (key from --source-key, else $SENTINEL_SOURCE_KEY, else a hidden prompt)
+    python -m app.cli attack-import [--version 20.1 | --file enterprise-attack.json]
+        (MITRE ATT&CK Enterprise from MITRE's official attack-stix-data repository)
 """
 
 import argparse
@@ -64,6 +66,32 @@ def cmd_sync_roles(_: argparse.Namespace) -> int:
             bootstrap.sync_builtin_roles(db, org)
         db.commit()
     print(f"Synchronized permissions and built-in roles for {len(orgs)} organization(s).")
+    return 0
+
+
+def cmd_attack_import(args: argparse.Namespace) -> int:
+    from app.services import attack
+
+    try:
+        if args.file == "-":
+            data, source = sys.stdin.buffer.read(), "file:stdin"
+        elif args.file:
+            path = Path(args.file)
+            data, source = path.read_bytes(), f"file:{path.name}"
+        else:
+            print("Downloading MITRE ATT&CK Enterprise from MITRE's attack-stix-data repository…")
+            data, source = attack.download(args.version)
+        with SessionLocal() as db:
+            version, changed = attack.import_framework(db, data, source)
+    except (attack.AttackImportError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    if changed:
+        print(f"Loaded ATT&CK Enterprise v{version.version}: {version.tactic_count} tactics, "
+              f"{version.technique_count} techniques and sub-techniques (sha256 "
+              f"{version.stix_sha256[:16]}…).")  # fmt: skip
+    else:
+        print(f"ATT&CK Enterprise v{version.version} is already loaded (same file).")
     return 0
 
 
@@ -163,6 +191,14 @@ def main(argv: list[str] | None = None) -> int:
     sh.add_argument("--batch-size", type=int, default=500)
     sh.add_argument("--synthetic", action="store_true", help="Label events as synthetic")
     sh.set_defaults(func=cmd_ship)
+
+    at = sub.add_parser("attack-import", help="Load MITRE ATT&CK Enterprise (official STIX data)")
+    group = at.add_mutually_exclusive_group()
+    group.add_argument("--version", help="ATT&CK version such as 20.1 (default: latest)")
+    group.add_argument(
+        "--file", help="A downloaded enterprise-attack.json, or - to read it from standard input"
+    )
+    at.set_defaults(func=cmd_attack_import)
 
     args = parser.parse_args(argv)
     return args.func(args)

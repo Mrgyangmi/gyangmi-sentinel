@@ -25,6 +25,7 @@ from app.models import (
     LogSource,
     SecurityEventBatch,
 )
+from app.services import attack as attack_service
 from app.services import endpoints as endpoint_service
 from app.services import events as event_service
 from app.services import incidents as incident_service
@@ -292,6 +293,7 @@ def overview(
         "network": None,
         "incidents": None,
         "intel": None,
+        "mitre": None,
         "system": system_section(db, principal, now),
         "unavailable": [],
     }
@@ -333,4 +335,6 @@ def overview(
             "feeds": intel["feeds"],
             "feeds_failing": intel["feeds_failing"],
         }
+    if principal.has("mitre:read") and principal.has("rules:read"):
+        result["mitre"] = attack_service.dashboard(db, principal)
     return result
