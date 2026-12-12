@@ -45,6 +45,16 @@ class Settings(BaseSettings):
     alert_escalate_high_minutes: int = Field(default=60, ge=1)
     public_base_url: str = "http://localhost:8080"
 
+    # Threat intelligence feeds (Phase 06). Feeds are fetched over https from public addresses
+    # only; `intel_feed_allow_insecure` also allows http and private addresses (lab only).
+    intel_feed_max_bytes: int = Field(default=10 * 1024 * 1024, ge=1024)
+    intel_feed_timeout_seconds: int = Field(default=30, ge=1, le=300)
+    intel_feed_max_indicators: int = Field(default=100_000, ge=1)
+    intel_feed_allow_insecure: bool = False
+
+    # Incident evidence uploads (stored in PostgreSQL with a SHA-256 hash).
+    evidence_max_bytes: int = Field(default=4 * 1024 * 1024, ge=1024, le=50 * 1024 * 1024)
+
     # Optional e-mail notifications. Disabled unless smtp_host is set.
     smtp_host: str | None = None
     smtp_port: int = 587
@@ -85,6 +95,8 @@ class Settings(BaseSettings):
                 raise RuntimeError("SENTINEL_SECRET_KEY must be set in production")
             if self.debug:
                 raise RuntimeError("SENTINEL_DEBUG must be false in production")
+            if self.intel_feed_allow_insecure:
+                raise RuntimeError("SENTINEL_INTEL_FEED_ALLOW_INSECURE must be false in production")
 
 
 @lru_cache

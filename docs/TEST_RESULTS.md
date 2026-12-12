@@ -2,6 +2,30 @@
 
 Only results from commands that were actually executed are recorded here.
 
+## 2026-12-12 — Phase 06 (Incidents and Threat Intelligence)
+
+| Item | Value |
+|---|---|
+| Backend | `SENTINEL_REQUIRE_ES=1 SENTINEL_REQUIRE_REDIS=1 pytest -W error` → **170 passed** (28 new incident/intel tests); `ruff check` and `ruff format --check` clean |
+| Migration 0005 | upgrade → downgrade to 0004 → upgrade, `alembic check` → no changes |
+| Frontend | lint clean, typecheck clean, `npm test` → **21 passed**, build OK (first download 383 kB JS, 120 kB gzip; larger pages load on demand) |
+| E2E vs dev server | **14 passed** |
+| E2E vs Docker stack | `E2E_BASE_URL=http://localhost:8080` → **14 passed** |
+| Upload limits through nginx | 3 MB evidence file → 201; 5 MB → 413 |
+| Bugs found | Zeek/Suricata DNS names kept their original case, so a lower-case domain indicator did not match `BAD.example.net` (names are now stored lower-case); closing a resolved incident asked for the summary again; the alert drawer's "Add" buttons became ambiguous; the first bundle passed 500 kB (pages are now split). |
+
+Incident/intel tests cover: indicator classification and refanging (12 cases), text and CSV
+parsing, SSRF refusals (http, credentials, loopback, IPv6 loopback, link-local metadata,
+private ranges, file://), insecure lab setting refused in production, indicator create /
+review / update / delete with permissions and audit, imports that never override a review,
+tenant isolation of indicators and incidents, feed download (local HTTP server), errors kept
+on the feed, redirects and oversized feeds refused, worker schedule, `indicator_match` alerts
+(confidence threshold, false positives, confirmed-only, expiry, hit counts, rule dry run),
+incident lifecycle (numbering, severity from alerts, assignee permission, transitions,
+summary rule, reopen, notes, unlink with reason, filters, timeline, stats, dashboard), evidence
+(hash mismatch, path names refused, invalid base64, event and alert snapshots, download
+headers, verification, tampering detected, custody order, report contents), evidence size limit.
+
 ## 2026-12-12 — Phase 05 (Endpoint and Network Monitoring)
 
 | Item | Value |

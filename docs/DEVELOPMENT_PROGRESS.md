@@ -66,7 +66,7 @@ Last updated: 2026-12-12
 | Mean time to acknowledge / resolve; oldest open alert; silent sources; failing rules; worker heartbeat | Done |
 | Overview page is the landing page; every card links to the filtered Log Explorer or Alerts Center | Done |
 | Tests: 118 backend, 13 unit, 10 browser end-to-end | Done (see TEST_RESULTS.md) |
-| Endpoint and network cards | Done in Phase 05; incident cards follow Phase 06 |
+| Endpoint and network cards | Done in Phase 05; incident and threat intelligence cards done in Phase 06 |
 
 ## Phase 05 — Endpoint and Network Monitoring (done)
 
@@ -88,28 +88,50 @@ Last updated: 2026-12-12
 | Tests: 142 backend, 18 agent, 17 unit, 12 browser end-to-end; agent tested live against the server | Done (see TEST_RESULTS.md) |
 | Owner tests on Mac | In the consolidated test guide at the end of Phase 09 |
 
+## Phase 06 — Incidents and Threat Intelligence (done)
+
+| Step | Status |
+|---|---|
+| Migration 0005: incidents, incident alerts, notes, history, evidence, custody, threat feeds, threat indicators; `indicator_match` rule type | Done (upgrade/downgrade/upgrade tested, `alembic check` clean) |
+| Incidents: per-organization numbers (INC-0001), classification, severity (defaults to the highest linked alert), assignee (must hold `incidents:write`) | Done |
+| Status workflow open → investigating → contained → resolved → closed, reopen; resolution summary required | Done |
+| Link/unlink alerts (unlink needs a reason), immutable notes, history, timeline (analyst actions + observed activity) | Done |
+| Evidence: file upload (≤ 4 MB), event snapshot, alert snapshot; SHA-256 at collection; verify; download as attachment; chain-of-custody log | Done |
+| Incident report download (Markdown) with evidence hashes and a "not proof" statement | Done |
+| Threat indicators: IPv4/IPv6, domain, URL, SHA-256/SHA-1/MD5; refanging; source, confidence, category, tags, expiry | Done |
+| Review: unverified / confirmed / false positive (note required); imports and feeds are never auto-confirmed | Done |
+| Pasted list and CSV import; feeds over https with SSRF protection (public addresses only, no redirects, size and time limits) | Done |
+| Worker refreshes due feeds; indicator expiry; hit counts | Done |
+| Built-in rule "Threat intelligence indicator observed" (`indicator_match`, confidence ≥ 50; false positives and expired indicators never match) | Done |
+| DNS names stored lower-case by the Zeek/Suricata normalizers (exact matching) | Done |
+| UI: Incident Center, incident page, Threat Intelligence (indicators, review, import, feeds), alert → incident actions, overview cards | Done |
+| Route-level code splitting (initial bundle 383 kB) | Done |
+| Tests: 170 backend, 21 unit, 14 browser end-to-end (dev server and Docker) | Done (see TEST_RESULTS.md) |
+| Owner tests on Mac | In the consolidated test guide at the end of Phase 09 |
+
 ## Module status
 
 | Module | Backend | Frontend | Tests | Docs |
 |---|---|---|---|---|
 | 09 User and Access Management | Done | Done | Done | Done |
 | 02 Log Management (uploads and agent collection) | Done | Done | Done | Done |
-| 01 Security Dashboard (incident cards follow Phase 06) | Done | Done | Done | Done |
+| 01 Security Dashboard | Done | Done | Done | Done |
 | 03 Detection Engine | Done | Done | Done | Done |
 | 04 Alert Management | Done | Done | Done | Done |
 | 05 Network Monitoring (Zeek, Suricata) | Done | Done | Done | Done |
 | 06 Endpoint Monitoring (Rust agent) | Done | Done | Done | Done |
+| 07 Incident Management | Done | Done | Done | Done |
+| 08 Threat Intelligence | Done | Done | Done | Done |
 | All other modules | Not started | Not started | — | Designed in blueprint |
 
 ## Next implementation task
 
-**Phase 06 — Incidents and threat intelligence.** Incident records that group alerts, with
-timeline, notes, evidence (hashed, chain of custody) and status workflow; threat indicator
-management with source, confidence and expiry, feed import, and matching against events.
+**Phase 07 — MITRE ATT&CK.** Load the ATT&CK Enterprise matrix from the official STIX data,
+map rules and alerts to techniques (a mapping describes what a rule looks for; it is not proof
+that a technique was used), coverage view and detection-gap analysis.
 
 ## Remaining tasks (high level)
 
-- Phase 06 incidents and threat intelligence
 - Phase 07 MITRE ATT&CK
 - Phase 08 response and reports
 - Phase 09 final engineering and v1.0 release

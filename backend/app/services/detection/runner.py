@@ -18,8 +18,9 @@ from app.models import AuditLog, DetectionExecution, DetectionRule, Organization
 from app.schemas.detection import parse_definition
 from app.services import alerts as alert_service
 from app.services.detection.default_rules import DEFAULT_RULES
-from app.services.detection.engine import Scope, scan
+from app.services.detection.engine import INDICATOR_GROUP_FIELD, Scope, load_indicators, scan
 from app.services.detection.rules import seed_default_rules
+from app.services.intel import record_hits
 
 # Built-in rules of v0.3.0; markers written then did not list their keys.
 PHASE03_KEYS = frozenset({
@@ -95,9 +96,15 @@ def run_rule(
             new_start=window_start,
             new_end=window_end,
         )
+        load_indicators(db, definition, scope, now)
         result = scan(definition, scope)
         suppressions = alert_service.active_suppressions(db, org.id, now)
         for match in result.matches:
+            if scope.indicators is not None:
+                value = match.group[INDICATOR_GROUP_FIELD]
+                for family in scope.indicators.values():
+                    if value in family:
+                        record_hits(db, family[value].ids, match.count, match.last_seen)
             alert, created = alert_service.apply_match(db, rule, match, suppressions, now)
             if created:
                 execution.alerts_created += 1

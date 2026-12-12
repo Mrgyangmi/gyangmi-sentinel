@@ -59,8 +59,8 @@ Honest list of what is not done or not yet hardened. Updated every phase.
 2. **Rule language is a deliberate subset.** No regular expressions, no time-of-day conditions,
    no joins across organizations, no Sigma import yet. Each scan reads at most 1000 events per
    group (`SENTINEL_DETECTION_MAX_EVENTS_PER_QUERY`) and 500 groups per rule.
-3. **Threat-intelligence matching and file-integrity rules are not in this phase.** They arrive
-   with Phases 05 and 06.
+3. **Threat-intelligence matching and file-integrity rules were not in this phase.** They were
+   added in Phases 05 and 06.
 4. **Rules were tuned only on synthetic samples.** Expect false positives on real logs; use
    suppressions and the dry-run test before enabling custom rules.
 5. **Rule run history is kept for 7 days.** Alerts and their history are kept.
@@ -73,7 +73,7 @@ Honest list of what is not done or not yet hardened. Updated every phase.
 
 1. **The overview is computed on every request** (no cache). It refreshes every 30 seconds per
    open browser tab; fine for a lab, measure before large deployments.
-2. **Incident cards are not on the overview yet.** They are added with Phase 06.
+2. **Incident cards were added in Phase 06.**
 3. **"Silent source" means no events for 24 hours.** The threshold is fixed, not per source.
 4. **Mean times are averages of alerts created in the range**, so a few very old alerts can
    skew them; medians are not computed.
@@ -99,3 +99,34 @@ Honest list of what is not done or not yet hardened. Updated every phase.
    contents are stored; Suricata `payload` fields are not indexed.
 8. **Zeek logs must be JSON** (`LogAscii::use_json=T`); the tab-separated format is not parsed.
 9. **An IDS alert is a signature match**, not proof of compromise.
+
+## Phase 06
+
+1. **Evidence is stored in PostgreSQL, up to 4 MB per file** (`SENTINEL_EVIDENCE_MAX_BYTES`),
+   uploaded as base64. Large disk images or packet captures belong in dedicated evidence
+   storage; record their hash and location in a note or a small file instead.
+2. **Evidence integrity is a SHA-256 recorded at collection plus a custody log.** It detects
+   changes to stored content, but it is not a digital signature or a trusted timestamp, and a
+   database administrator could change both the content and the hash. It is not a substitute
+   for a formal forensic process.
+3. **An event snapshot is a copy of the event as it is now.** If the original is removed by
+   retention later, the snapshot stays with the incident.
+4. **Indicator matching is exact.** A domain indicator matches that exact name (not its
+   subdomains), URLs must match exactly after normalization, and only the fields listed in
+   API.md are compared. No regular expressions, CIDR ranges or fuzzy hashes.
+5. **Matching runs on new events only.** Adding an indicator does not search past events; use
+   the rule's "Test on past events" or Log Explorer for a retro-hunt.
+6. **Feed indicators are unverified until an analyst reviews them**, and the built-in rule
+   includes unverified indicators with confidence ≥ 50 so that leads are not missed. A match is
+   a lead to investigate, not proof of compromise. Tune with the rule definition
+   (`min_confidence`, `include_unverified`).
+7. **Feeds are plain-text lists or CSV over https.** STIX/TAXII and MISP are not supported yet.
+   Only add feeds you are licensed to use; no feed is configured by default.
+8. **Feed URL checks resolve the host before downloading** and refuse private, loopback and
+   link-local addresses and redirects. The address could still change between the check and
+   the download (DNS rebinding); run the server with outbound firewall rules if that matters.
+   `SENTINEL_INTEL_FEED_ALLOW_INSECURE=true` disables these checks for a lab and is refused in
+   production.
+9. **Feeds are downloaded by the worker one after another** before each detection cycle; a slow
+   feed (up to 30 s timeout) delays that cycle.
+10. **Incident reports are Markdown.** PDF reports arrive with the reporting module (Phase 08).

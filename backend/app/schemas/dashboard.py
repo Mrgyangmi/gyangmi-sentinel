@@ -108,6 +108,22 @@ class NetworkSection(BaseModel):
     top_signatures: dict[str, int]
 
 
+class IncidentsSection(BaseModel):
+    open: int
+    unassigned_open: int
+    open_by_severity: dict[str, int]
+    by_status: dict[str, int]
+    mean_seconds_to_resolve: float | None
+
+
+class IntelSection(BaseModel):
+    active: int
+    with_hits: int
+    unverified: int
+    feeds: int
+    feeds_failing: int
+
+
 class Overview(BaseModel):
     range: Literal["24h", "7d", "30d"]
     start: datetime
@@ -120,5 +136,7 @@ class Overview(BaseModel):
     collection: CollectionSection | None
     endpoints: EndpointsSection | None
     network: NetworkSection | None
+    incidents: IncidentsSection | None = None
+    intel: IntelSection | None = None
     system: SystemSection
     unavailable: list[str]

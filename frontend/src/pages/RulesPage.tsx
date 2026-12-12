@@ -16,6 +16,7 @@ const TYPE_LABEL: Record<DetectionRule["rule_type"], string> = {
   threshold: "Threshold",
   sequence: "Sequence",
   new_value: "New value",
+  indicator_match: "Threat indicator",
 };
 
 const TEMPLATE = {
@@ -115,7 +116,7 @@ function RuleEditor({ rule, onClose }: { rule: DetectionRule | null; onClose: ()
           </Field>
           <Field label="Risk score (0–100)"><input className={inputClass} type="number" min={0} max={100} value={form.risk_score} onChange={(e) => setForm({ ...form, risk_score: Number(e.target.value) })} /></Field>
         </div>
-        <Field label="Definition (JSON)" hint="Types: match, threshold, sequence, new_value. Fields are event fields such as source.ip, user.name, event.action.">
+        <Field label="Definition (JSON)" hint="Types: match, threshold, sequence, new_value, indicator_match (threat intelligence: indicator_types, min_confidence, include_unverified). Fields are event fields such as source.ip, user.name, event.action.">
           <textarea className={`${inputClass} font-mono text-xs`} rows={14} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} aria-label="Rule definition" />
         </Field>
         {parsed !== null && <TestPanel definition={parsed} />}

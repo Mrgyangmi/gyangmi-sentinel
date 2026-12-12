@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -25,6 +26,7 @@ from app.schemas.detection import (
     IP_FIELDS,
     TEXT_FIELDS,
     Condition,
+    IndicatorMatchDefinition,
     MatchDefinition,
     NewValueDefinition,
     Selection,
@@ -62,6 +64,8 @@ class Scope:
     new_field: str
     new_start: datetime | None
     new_end: datetime
+    # Only for indicator_match rules: family -> value -> IndicatorRef (see services.intel).
+    indicators: dict[str, dict[str, Any]] | None = None
 
 
 # ------------------------------------------------------------------ query building
@@ -466,6 +470,92 @@ def scan_new_value(d: NewValueDefinition, scope: Scope) -> ScanResult:
     return result
 
 
+INDICATOR_GROUP_FIELD = "sentinel.indicator"
+_TERMS_CHUNK = 10_000
+
+
+def _normalize_event_value(family: str, value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    if family == "ip":
+        try:
+            return ipaddress.ip_address(text).compressed
+        except ValueError:
+            return None
+    if family == "domain":
+        return text.lower().rstrip(".")
+    if family == "hash":
+        return text.lower()
+    return text
+
+
+def scan_indicator_match(d: IndicatorMatchDefinition, scope: Scope) -> ScanResult:
+    from app.services.intel import MATCH_FIELDS  # avoid an import cycle
+
+    index = scope.indicators or {}
+    should: list[dict[str, Any]] = []
+    for family, values in index.items():
+        keys = sorted(values)
+        for start in range(0, len(keys), _TERMS_CHUNK):
+            chunk = keys[start : start + _TERMS_CHUNK]
+            should += [{"terms": {f: chunk}} for f in MATCH_FIELDS[family]]
+    if not should:
+        return ScanResult()
+    query = _combine(
+        *_base_filters(scope), _new_range(scope),
+        {"bool": {"should": should, "minimum_should_match": 1}},
+    )  # fmt: skip
+    fields = [f for family in index for f in MATCH_FIELDS[family]]
+    hits, total = _fetch(scope, query, extra_fields=fields)
+    result = ScanResult(events_scanned=total, truncated=total > len(hits))
+    grouped: dict[str, tuple[Any, list[dict[str, Any]], set[str]]] = {}
+    for h in hits:
+        for family, values in index.items():
+            for f in MATCH_FIELDS[family]:
+                raw = _get(h, f)
+                for item in raw if isinstance(raw, list) else [raw]:
+                    v = _normalize_event_value(family, item)
+                    if v is not None and v in values:
+                        ref, items, where = grouped.setdefault(v, (values[v], [], set()))
+                        if not items or items[-1] is not h:
+                            items.append(h)
+                        where.add(f)
+    for value, (ref, items, where) in grouped.items():
+        result.matches.append(
+            Match(
+                group={INDICATOR_GROUP_FIELD: value},
+                count=len(items),
+                first_seen=_parse_ts(items[0]["@timestamp"]),
+                last_seen=_parse_ts(items[-1]["@timestamp"]),
+                event_ids=[_get(h, "event.id") for h in items[:MAX_EVIDENCE]],
+                summary=(
+                    f"{len(items)} event(s) contain {ref.type} indicator {value} in "
+                    f"{', '.join(sorted(where))} (confidence {ref.confidence}, {ref.status}, "
+                    f"source: {', '.join(ref.sources)})"
+                ),
+                synthetic=_is_synthetic(items),
+            )
+        )
+    return result
+
+
+def load_indicators(db: Any, definition: Any, scope: Scope, now: datetime) -> None:
+    """Attach the organization's active indicators to the scope of an indicator_match rule."""
+    if not isinstance(definition, IndicatorMatchDefinition):
+        return
+    from app.services.intel import indicator_index  # avoid an import cycle
+
+    scope.indicators = indicator_index(
+        db,
+        uuid.UUID(scope.organization_id),
+        types=list(definition.indicator_types),
+        min_confidence=definition.min_confidence,
+        include_unverified=definition.include_unverified,
+        now=now,
+    )
+
+
 def scan(definition: Any, scope: Scope) -> ScanResult:
     if isinstance(definition, MatchDefinition):
         return scan_match(definition, scope)
@@ -475,6 +565,8 @@ def scan(definition: Any, scope: Scope) -> ScanResult:
         return scan_sequence(definition, scope)
     if isinstance(definition, NewValueDefinition):
         return scan_new_value(definition, scope)
+    if isinstance(definition, IndicatorMatchDefinition):
+        return scan_indicator_match(definition, scope)
     raise ValueError("unknown rule type")  # pragma: no cover
 
 

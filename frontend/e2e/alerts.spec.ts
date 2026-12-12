@@ -80,7 +80,7 @@ test("brute force events raise an alert that an analyst can triage", async ({ pa
   await drawer.getByRole("button", { name: "Acknowledge" }).click();
   await expect(drawer).toContainText("acknowledged");
   await drawer.getByLabel("Comment").fill("Lab test traffic from the e2e suite");
-  await drawer.getByRole("button", { name: "Add" }).click();
+  await drawer.getByRole("button", { name: "Add", exact: true }).click();
   await expect(drawer).toContainText("Lab test traffic from the e2e suite");
 
   await drawer.getByRole("button", { name: "Resolve…" }).click();

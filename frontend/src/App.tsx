@@ -1,20 +1,26 @@
 import { Navigate, Route, Routes } from "react-router";
+import { lazy } from "react";
 import type { ReactNode } from "react";
 import { Layout } from "./components/Layout";
-import { AlertsPage } from "./pages/AlertsPage";
-import { EndpointsPage } from "./pages/EndpointsPage";
 import { EmptyState, Spinner } from "./components/ui";
 import { useAuth } from "./lib/auth";
 import { NAV_ITEMS, visibleNavItems } from "./lib/navigation";
-import { LogExplorerPage } from "./pages/LogExplorerPage";
 import { LoginPage } from "./pages/LoginPage";
-import { NetworkPage } from "./pages/NetworkPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { PlannedPage } from "./pages/PlannedPage";
-import { RulesPage } from "./pages/RulesPage";
 import { SecurityEventsPage } from "./pages/SecurityEventsPage";
 import { SettingsPage } from "./pages/SettingsPage";
-import { UsersPage } from "./pages/UsersPage";
+
+// Larger pages load on first visit, which keeps the initial bundle small.
+const EndpointsPage = lazy(() => import("./pages/EndpointsPage").then((m) => ({ default: m.EndpointsPage })));
+const IncidentDetailPage = lazy(() => import("./pages/IncidentDetailPage").then((m) => ({ default: m.IncidentDetailPage })));
+const IncidentsPage = lazy(() => import("./pages/IncidentsPage").then((m) => ({ default: m.IncidentsPage })));
+const LogExplorerPage = lazy(() => import("./pages/LogExplorerPage").then((m) => ({ default: m.LogExplorerPage })));
+const NetworkPage = lazy(() => import("./pages/NetworkPage").then((m) => ({ default: m.NetworkPage })));
+const RulesPage = lazy(() => import("./pages/RulesPage").then((m) => ({ default: m.RulesPage })));
+const ThreatIntelPage = lazy(() => import("./pages/ThreatIntelPage").then((m) => ({ default: m.ThreatIntelPage })));
+const UsersPage = lazy(() => import("./pages/UsersPage").then((m) => ({ default: m.UsersPage })));
+const AlertsPage = lazy(() => import("./pages/AlertsPage").then((m) => ({ default: m.AlertsPage })));
 
 const IMPLEMENTED: Record<string, () => ReactNode> = {
   "/overview": () => <OverviewPage />,
@@ -24,6 +30,8 @@ const IMPLEMENTED: Record<string, () => ReactNode> = {
   "/alerts": () => <AlertsPage />,
   "/network": () => <NetworkPage />,
   "/endpoints": () => <EndpointsPage />,
+  "/incidents": () => <IncidentsPage />,
+  "/threat-intel": () => <ThreatIntelPage />,
   "/users": () => <UsersPage />,
   "/settings": () => <SettingsPage />,
 };
@@ -63,6 +71,7 @@ export function App() {
             />
           );
         })}
+        <Route path="/incidents/:id" element={can("incidents:read") ? <IncidentDetailPage /> : <Forbidden />} />
         <Route path="*" element={<EmptyState title="Page not found" />} />
       </Route>
     </Routes>

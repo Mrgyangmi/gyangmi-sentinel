@@ -16,7 +16,7 @@ from app.models import DetectionExecution, DetectionRule, DetectionRuleVersion, 
 from app.schemas.detection import RuleCreate, RuleTestRequest, RuleUpdate, parse_definition
 from app.services import audit
 from app.services.detection.default_rules import DEFAULT_RULES
-from app.services.detection.engine import Scope, scan
+from app.services.detection.engine import Scope, load_indicators, scan
 from app.services.principal import Principal
 
 
@@ -213,6 +213,7 @@ def test_rule(db: Session, principal: Principal, body: RuleTestRequest) -> dict[
         new_end=end,
     )
     try:
+        load_indicators(db, body.definition, scope, datetime.now(UTC))
         result = scan(body.definition, scope)
     except ApiError as exc:
         raise bad_request(f"The rule could not be run: {exc.message}", "invalid_rule") from exc

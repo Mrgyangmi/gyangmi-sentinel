@@ -3,12 +3,13 @@
 **An open-source, modular, Python and Rust based Security Information and Event Management
 (SIEM) and security monitoring platform.**
 
-> Status: **Phase 05 — Endpoint and Network Monitoring (v0.5.0).** Authentication, MFA,
+> Status: **Phase 06 — Incidents and Threat Intelligence (v0.6.0).** Authentication, MFA,
 > role-based access control, user management, audit logging, log ingestion and normalization
 > (eight log types including Zeek and Suricata) into Elasticsearch, event search, versioned
 > detection rules, a detection worker, alert triage, the Security Overview, a Rust endpoint agent
-> with Endpoint Inventory, and Network Monitoring are implemented and tested, with a React UI.
-> Incidents and threat intelligence come next. Not production ready.
+> with Endpoint Inventory, Network Monitoring, the Incident Center (hashed evidence with chain
+> of custody) and Threat Intelligence (indicators, feeds, matching) are implemented and tested,
+> with a React UI. MITRE ATT&CK comes next. Not production ready.
 > See [Development progress](docs/DEVELOPMENT_PROGRESS.md).
 
 ## What it does (target for v1.0)
@@ -26,8 +27,8 @@ response playbooks, and produces reports and audit evidence.
 | 04 | Alert Management | **Implemented** (dedup, triage, suppressions, notifications, escalation) |
 | 05 | Network Monitoring (Zeek, Suricata) | **Implemented** (Zeek and Suricata JSON, traffic, DNS, TLS, IDS views, network rules) |
 | 06 | Endpoint Monitoring (Rust agent) | **Implemented** (enrollment, inventory, health, logs, file integrity, processes, revoke) |
-| 07 | Incident Management | Planned (Phase 06) |
-| 08 | Threat Intelligence | Planned (Phase 06) |
+| 07 | Incident Management | Implemented (Phase 06) |
+| 08 | Threat Intelligence | Implemented (Phase 06) |
 | 09 | User and Access Management | **Implemented** (API + UI) |
 | 10 | MITRE ATT&CK Mapping | Planned (Phase 07) |
 | 11 | Automated Response | Planned (Phase 08) |
@@ -64,6 +65,10 @@ Elasticsearch 9 · Redis 8 · Docker Compose · GitHub Actions. Planned: Rust ag
 | ![Alert details](docs/screenshots/alert-details.png) | ![Detection rules](docs/screenshots/detection-rules.png) |
 | **Endpoint Inventory** | **Network Monitoring** (synthetic sample data) |
 | ![Endpoint details](docs/screenshots/endpoint-details.png) | ![Network monitoring](docs/screenshots/network-monitoring.png) |
+| **Incident Center** | **Incident with evidence and custody** |
+| ![Incident center](docs/screenshots/incident-center.png) | ![Incident details](docs/screenshots/incident-details.png) |
+| **Threat Intelligence** | **Threat feeds** |
+| ![Threat intelligence](docs/screenshots/threat-intelligence.png) | ![Threat feeds](docs/screenshots/threat-feeds.png) |
 | **Login** | **User management** |
 | ![Login](docs/screenshots/login.png) | ![User management](docs/screenshots/user-management.png) |
 

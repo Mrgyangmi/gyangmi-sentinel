@@ -1,4 +1,4 @@
-# API Reference (Phases 01–02)
+# API Reference (Phases 01–06)
 
 Interactive OpenAPI docs: `http://localhost:8000/docs` (disabled when
 `SENTINEL_ENVIRONMENT=production`). Machine-readable schema: `/openapi.json`.
@@ -116,7 +116,55 @@ User API:
 | GET | `/api/v1/network/overview?range=1h|24h|7d|30d` | network:read |
 
 The Security Overview adds `endpoints` (endpoints:read) and `network` (network:read) sections.
-Every request body is limited to the ingest limit plus 64 KiB (`413 payload_too_large`).
+Every request body is limited to the larger of the ingest limit and the base64 evidence limit,
+plus 64 KiB (`413 payload_too_large`).
+
+## Incidents (Phase 06)
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/incidents` | incidents:read | List; `status` (repeatable), `severity`, `assignee=me|none`, `q` (title or `INC-n`) |
+| GET | `/api/v1/incidents/stats` | incidents:read | Active by severity, by status, unassigned, mean time to resolve |
+| GET | `/api/v1/incidents/assignees` | incidents:read | Users who can manage incidents |
+| POST | `/api/v1/incidents` | incidents:write (+ alerts:read to link alerts) | `{title, description, classification, severity?, assignee_id?, alert_ids[]}` |
+| GET / PATCH | `/api/v1/incidents/{id}` | incidents:read / incidents:write | Detail (alerts, notes, evidence with custody, allowed transitions); change title, description, classification, severity, assignee |
+| POST | `/api/v1/incidents/{id}/status` | incidents:write | `{status, summary}`; summary (≥ 10 characters) required to resolve |
+| POST | `/api/v1/incidents/{id}/alerts` | incidents:write, alerts:read | `{alert_ids[]}` → `{added}` |
+| DELETE | `/api/v1/incidents/{id}/alerts/{alert_id}` | incidents:write | Body `{reason}` |
+| POST | `/api/v1/incidents/{id}/notes` | incidents:write | `{body}`; notes cannot be edited |
+| POST | `/api/v1/incidents/{id}/evidence/file` | incidents:write | `{name, description, content_type?, content_base64, sha256?}` (≤ 4 MB; a supplied sha256 must match) |
+| POST | `/api/v1/incidents/{id}/evidence/event` | incidents:write, events:read | `{event_id, description}`: snapshot of the event as JSON |
+| POST | `/api/v1/incidents/{id}/evidence/alert` | incidents:write, alerts:read | `{alert_id, description}` |
+| POST | `/api/v1/incidents/{id}/evidence/{evidence_id}/verify` | incidents:read | Recompute SHA-256; recorded in custody |
+| GET | `/api/v1/incidents/{id}/evidence/{evidence_id}/download` | incidents:read | Always `application/octet-stream` attachment; headers `X-Evidence-SHA256`, `X-Evidence-Hash-Matches`; recorded in custody |
+| GET | `/api/v1/incidents/{id}/timeline` | incidents:read | Analyst/system actions and observed alert activity, oldest first |
+| GET | `/api/v1/incidents/{id}/report.md` | incidents:read | Markdown report |
+
+Alert detail (`GET /api/v1/alerts/{id}`) includes `incidents` (id, ref, title, status) when the
+caller has `incidents:read`.
+
+## Threat intelligence (Phase 06)
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/intel/indicators` | intel:read | List; `type`, `status`, `state=active|expired|hit`, `q`, `feed_id` |
+| POST | `/api/v1/intel/indicators` | intel:write | `{type, value, confidence, category, status: unverified|confirmed, description, tags[], expires_in_days, source_name?}` |
+| POST | `/api/v1/intel/indicators/import` | intel:write | `{text, format: text|csv, type?, confidence, category, source_name, expires_in_days}` → `{added, refreshed, skipped, errors}` |
+| GET / PATCH / DELETE | `/api/v1/intel/indicators/{id}` | intel:read / intel:write | PATCH: confidence, category, description, tags, expires_in_days. DELETE: manual indicators only |
+| POST | `/api/v1/intel/indicators/{id}/review` | intel:write | `{status, note}`; note required for `false_positive` |
+| GET | `/api/v1/intel/lookup?value=` | intel:read | Recognized type, normalized value, matching indicators |
+| GET | `/api/v1/intel/stats` | intel:read | Totals, by type and status, feeds failing |
+| GET / POST | `/api/v1/intel/feeds` | intel:read / intel:write | `{name, url (https), format, default_type?, default_confidence, default_category, interval_hours, ttl_days, is_enabled}` |
+| PATCH / DELETE | `/api/v1/intel/feeds/{id}` | intel:write | Deleting a feed deletes its indicators |
+| POST | `/api/v1/intel/feeds/{id}/refresh` | intel:write | Download now → `{ok, added, refreshed, skipped, error}` |
+
+Indicator types: `ipv4`, `ipv6`, `domain`, `url`, `sha256`, `sha1`, `md5`. Values are
+refanged (`hxxp`, `[.]`) and normalized (lower-case domains and hashes, compressed IPv6).
+The `indicator_match` rule compares: IPs with `source.ip`, `destination.ip`, `host.ip`;
+domains with `dns.question.name`, `url.domain`, `tls.client.server_name`; URLs with
+`url.full`, `url.original`; hashes with `file.hash.*` and `process.hash.sha256`.
+Rule definition: `{"type": "indicator_match", "indicator_types": [...], "min_confidence": 50,
+"include_unverified": true}`. Alerts group by `sentinel.indicator`.
 
 ## Event search filters
 
@@ -139,5 +187,7 @@ is down, so collectors retry.
 `unauthorized`, `invalid_credentials`, `account_locked`, `mfa_required`, `mfa_invalid`,
 `forbidden`, `not_found`, `conflict`, `validation_error`, `weak_password`, `unknown_role`,
 `last_admin`, `self_deactivation`, `rate_limited`, `payload_too_large`, `invalid_cursor`, `invalid_query`,
-`storage_unavailable`, `search_unavailable`, `internal_error`. A missing, wrong or disabled source key returns 401
+`storage_unavailable`, `search_unavailable`, `summary_required`, `note_required`,
+`invalid_indicator`, `invalid_feed_url`, `feed_indicator`, `invalid_base64`, `hash_mismatch`,
+`evidence_too_large`, `empty_file`, `internal_error`. A missing, wrong or disabled source key returns 401
 `unauthorized` without saying which.

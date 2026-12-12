@@ -179,17 +179,27 @@ entries. Rule permissions (`rules:read/write`, `alerts:read/write`) already exis
 created by hand and never get a source key). Zeek and Suricata sensors are ordinary log sources,
 so the planned `network_sensors` table was not needed.
 
+## 3e. Phase 06 tables (implemented, migration 0005)
+
+| Table | Columns | Rules |
+|---|---|---|
+| incidents | number (unique per org), title, description, classification, severity, status, assignee_id, created_by, opened_at, contained_at, resolved_at, closed_at, resolution_summary | numbers assigned under a row lock on the organization; status and classification checked by constraints |
+| incident_alerts | incident_id, alert_id (composite primary key), linked_by, linked_at | an alert may belong to several incidents; both sides must be in the same organization (checked by the service) |
+| incident_notes | incident_id, author_id, body, created_at | immutable (no update API) |
+| incident_history | incident_id, actor_user_id, kind, summary, details (JSONB), created_at | every change (status, assignment, links, notes, evidence) |
+| incident_evidence | incident_id, kind (file/event/alert), name, description, content_type, size, sha256, source_ref, content (bytea, deferred), collected_by, collected_at | SHA-256 computed by the server at collection |
+| evidence_custody | evidence_id, actor_user_id, action (collected/downloaded/verified), sha256, hash_matches, ip_address, created_at | append-only chain-of-custody log |
+| threat_feeds | name (unique per org), url, format (text/csv), default_type, default_confidence, default_category, interval_hours, ttl_days, is_enabled, last_fetch_at, last_success_at, last_error, last_count, created_by | https only (SSRF checks in the service) |
+| threat_indicators | type, value, source_key (`manual` or `feed:<id>`), feed_id (cascade), source_name, confidence 0–100, category, status (unverified/confirmed/false_positive), description, tags (JSONB), first_seen, last_seen, expires_at, hit_count, last_hit_at, reviewed_by, reviewed_at, review_note, created_by | unique (organization, type, value, source_key); re-imports refresh `last_seen` and never overwrite an analyst's review |
+
+`detection_rules.rule_type` now also allows `indicator_match`. The planned
+`incident_timeline` table was not needed: the timeline is built from `incident_history` and the
+linked alerts' first and last seen times.
+
 ## 4. Planned tables (later phases)
 
 | Table | Phase | Key columns |
 |---|---|---|
-| incidents | 06 | org, title, classification, severity, status, assignee_id, opened_at, closed_at, resolution |
-| incident_alerts | 06 | incident_id, alert_id |
-| incident_notes | 06 | incident_id, author_id, body, created_at (immutable; edits create new versions) |
-| evidence_records | 06 | incident_id, type, storage_uri, sha256, collected_by, chain_of_custody jsonb |
-| incident_timeline | 06 | incident_id, occurred_at, kind, ref_id, summary |
-| threat_feed_sources | 06 | org, name, url, format, schedule, last_success_at, last_error |
-| threat_indicators | 06 | org, source_id, type (ipv4/ipv6/domain/url/sha256/md5/sha1), value, confidence 0–100, category, status (unverified/confirmed/false_positive), first_seen, last_seen, expires_at; unique (org, type, value, source_id) |
 | attack_framework_versions | 07 | domain, version, source_url, imported_at, stix_sha256 |
 | attack_tactics / attack_techniques | 07 | external_id (TA0001 / T1110.001), name, parent_id, platforms, version_id, deprecated |
 | rule_attack_mappings / alert_attack_mappings / incident_attack_mappings | 07 | link tables with `confidence` and `mapped_by` |

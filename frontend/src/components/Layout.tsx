@@ -1,7 +1,8 @@
 import { LogOut, Menu, ShieldCheck, X } from "lucide-react";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { NavLink, Outlet } from "react-router";
 import { NotificationBell } from "./NotificationBell";
+import { Spinner } from "./ui";
 import { useAuth } from "../lib/auth";
 import { visibleNavItems } from "../lib/navigation";
 
@@ -35,7 +36,7 @@ export function Layout() {
           </li>
         ))}
       </ul>
-      <div className="border-t border-slate-800 p-4 text-xs text-slate-500">v0.5.0 · Phase 05</div>
+      <div className="border-t border-slate-800 p-4 text-xs text-slate-500">v0.6.0 · Phase 06</div>
     </nav>
   );
 
@@ -67,7 +68,9 @@ export function Layout() {
           </div>
         </header>
         <main className="flex-1 overflow-y-auto p-6">
-          <Outlet />
+          <Suspense fallback={<Spinner />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

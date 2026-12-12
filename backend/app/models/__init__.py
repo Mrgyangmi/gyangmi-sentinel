@@ -20,10 +20,27 @@ from app.models.detection import (
     SuppressionRule,
 )
 from app.models.endpoints import AgentPolicy, Endpoint, EnrollmentToken
+from app.models.incidents import (
+    EvidenceCustody,
+    Incident,
+    IncidentAlert,
+    IncidentEvidence,
+    IncidentHistory,
+    IncidentNote,
+)
+from app.models.intel import ThreatFeed, ThreatIndicator
 from app.models.logs import IngestionFailure, LogSource, SecurityEventBatch
 from app.models.organization import Organization
 
 __all__ = [
+    "EvidenceCustody",
+    "Incident",
+    "IncidentAlert",
+    "IncidentEvidence",
+    "IncidentHistory",
+    "IncidentNote",
+    "ThreatFeed",
+    "ThreatIndicator",
     "AgentPolicy",
     "Endpoint",
     "EnrollmentToken",

@@ -5,6 +5,25 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Phase 06 (Incidents and Threat Intelligence)
+
+- Incident Center: incidents with per-organization numbers, classification, severity, assignee,
+  status workflow (resolution summary required), linked alerts, immutable notes, timeline.
+- Evidence: file upload, event and alert snapshots, SHA-256 at collection, verification,
+  download, and a chain-of-custody log; Markdown incident report.
+- Threat Intelligence: indicators (IP, domain, URL, hashes) with source, confidence, category,
+  expiry and analyst review; list/CSV import; https feeds with SSRF protection, refreshed by
+  the worker.
+- Built-in rule "Threat intelligence indicator observed" (new `indicator_match` rule type).
+- Alert drawer: create an incident from an alert or add it to an open incident.
+- Overview cards for incidents and threat intelligence.
+
+### Changed — Phase 06
+
+- Zeek and Suricata DNS names, HTTP hosts and TLS server names are stored lower-case.
+- The frontend loads larger pages on demand (smaller first download).
+- nginx accepts up to 6 MB only on the evidence upload and indicator import routes.
+
 ### Added — Phase 05 (Endpoint and Network Monitoring)
 
 - Rust endpoint agent `gyangmi-agent` (`agent/`): enroll with a one-time token, heartbeat with

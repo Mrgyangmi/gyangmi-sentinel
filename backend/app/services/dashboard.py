@@ -27,6 +27,8 @@ from app.models import (
 )
 from app.services import endpoints as endpoint_service
 from app.services import events as event_service
+from app.services import incidents as incident_service
+from app.services import intel as intel_service
 from app.services import network as network_service
 from app.services.alerts import alert_stats
 from app.services.events import EventFilters
@@ -288,6 +290,8 @@ def overview(
         "collection": None,
         "endpoints": None,
         "network": None,
+        "incidents": None,
+        "intel": None,
         "system": system_section(db, principal, now),
         "unavailable": [],
     }
@@ -318,4 +322,15 @@ def overview(
         except Exception:  # noqa: BLE001
             log.warning("dashboard network section unavailable", exc_info=True)
             result["unavailable"].append("network")
+    if principal.has("incidents:read"):
+        result["incidents"] = incident_service.stats(db, principal.organization_id)
+    if principal.has("intel:read"):
+        intel = intel_service.stats(db, principal)
+        result["intel"] = {
+            "active": intel["active"],
+            "with_hits": intel["with_hits"],
+            "unverified": intel["by_status"]["unverified"],
+            "feeds": intel["feeds"],
+            "feeds_failing": intel["feeds_failing"],
+        }
     return result

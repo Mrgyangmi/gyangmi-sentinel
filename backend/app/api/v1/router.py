@@ -7,6 +7,8 @@ from app.api.v1.endpoints import (
     dashboard,
     endpoints,
     events,
+    incidents,
+    intel,
     logs,
     network,
     rules,
@@ -27,3 +29,5 @@ api_router.include_router(dashboard.router)
 api_router.include_router(endpoints.agents)
 api_router.include_router(endpoints.router)
 api_router.include_router(network.router)
+api_router.include_router(incidents.router)
+api_router.include_router(intel.router)

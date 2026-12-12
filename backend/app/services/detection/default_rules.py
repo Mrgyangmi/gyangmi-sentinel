@@ -350,4 +350,16 @@ DEFAULT_RULES: list[dict[str, Any]] = [
             "distinct_field": "dns.question.name",
         },
     },
+    {
+        "builtin_key": "intel-indicator-observed",
+        "name": "Threat intelligence indicator observed",
+        "description": "A new event contains an IP address, domain, URL or file hash listed by "
+        "an active threat-intelligence indicator with confidence 50 or more. A feed listing a "
+        "value is not proof that it is malicious: check the indicator's source, confidence and "
+        "review status, and what the host did with it. Mark wrong indicators as false "
+        "positives in Threat Intelligence.",
+        "severity": "high",
+        "risk_score": 70,
+        "definition": {"type": "indicator_match", "min_confidence": 50},
+    },
 ]

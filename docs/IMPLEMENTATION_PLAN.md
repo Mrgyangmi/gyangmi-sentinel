@@ -12,8 +12,8 @@ whose tests have been executed and recorded in `TEST_RESULTS.md`.
 | 02 | Security Data Pipeline | 02 | 15 | Collector (`ship` CLI / Fluent Bit) → ingest API → Elasticsearch with validation, dedup, failures table, log explorer UI — **Done** |
 | 03 | Detection and Alerts | 03, 04 | 20 | Rule engine with versioning and tests; alert lifecycle; email + in-app notifications — **Done** |
 | 04 | Main Dashboard | 01 | 7 | All dashboard widgets from real queries — **Done** |
-| 05 | Infrastructure Monitoring | 06, 05 | 25 | Rust agent enrollment on Linux; Zeek/Suricata ingest from lab PCAP; Windows after Linux tested |
-| 06 | Investigation | 07, 08 | 18 | Incident timeline, notes, evidence; TI feeds with confidence and expiry |
+| 05 | Infrastructure Monitoring | 06, 05 | 25 | Rust agent enrollment on Linux; Zeek/Suricata ingest from lab PCAP; Windows after Linux tested — **Done** (Linux; Windows later) |
+| 06 | Investigation | 07, 08 | 18 | Incident timeline, notes, evidence; TI feeds with confidence and expiry — **Done** |
 | 07 | Security Intelligence | 10 | 8 | Official ATT&CK STIX import, mapping, coverage and gap reports |
 | 08 | Response and Reporting | 11, 12 | 18 | Approval-gated playbooks; PDF/CSV reports from real records |
 | 09 | Final Engineering | all | 12 | Integration, performance, security tests; Docker; CI/CD; docs; v1.0.0 tag |

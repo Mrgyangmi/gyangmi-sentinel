@@ -33,7 +33,9 @@ def create_app() -> FastAPI:
         allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
     )
     # Outermost: refuse oversized bodies before anything reads them (ingest limit + headroom).
-    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.ingest_max_body_bytes + 65536)
+    # Largest accepted body: an ingest batch, or base64 evidence (4/3 of the file size).
+    max_body = max(settings.ingest_max_body_bytes, settings.evidence_max_bytes * 4 // 3)
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=max_body + 65536)
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(api_router)

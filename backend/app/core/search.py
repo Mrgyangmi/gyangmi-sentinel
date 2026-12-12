@@ -86,7 +86,7 @@ EVENT_MAPPINGS: dict = {
                 "type": _KW,
             }
         },
-        "url": {"properties": {"domain": _KW, "path": _KW}},
+        "url": {"properties": {"domain": _KW, "path": _KW, "full": _KW, "original": _KW}},
         "http": {
             "properties": {
                 "request": {"properties": {"method": _KW}},
@@ -112,7 +112,7 @@ EVENT_MAPPINGS: dict = {
                 "uid": _KW,
                 "gid": _KW,
                 "mtime": _KW,
-                "hash": {"properties": {"sha256": _KW}},
+                "hash": {"properties": {"sha256": _KW, "sha1": _KW, "md5": _KW}},
             }
         },  # fmt: skip
         "agent": {"properties": {"id": _KW, "name": _KW, "version": _KW, "type": _KW}},

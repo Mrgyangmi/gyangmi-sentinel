@@ -1,4 +1,5 @@
-"""Background worker: runs the detection engine on a schedule.
+"""Background worker: runs the detection engine on a schedule, marks silent endpoints
+offline and refreshes threat intelligence feeds.
 
     python -m app.worker            # run forever
     python -m app.worker --once     # one cycle (useful for tests and cron)
@@ -21,6 +22,7 @@ from sqlalchemy import text
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.session import SessionLocal, engine
+from app.services import intel
 from app.services.detection.runner import ensure_defaults_seeded, prune_executions, run_cycle
 from app.services.endpoints import mark_offline
 
@@ -47,6 +49,13 @@ def run_once() -> None:
         except Exception:  # noqa: BLE001 - never stop detection because of this check
             db.rollback()
             logger.exception("offline check failed")
+        try:
+            refreshed = intel.refresh_due_feeds(db)
+            if refreshed:
+                logger.info("refreshed %s threat intelligence feed(s)", refreshed)
+        except Exception:  # noqa: BLE001 - a broken feed must not stop detection
+            db.rollback()
+            logger.exception("threat feed refresh failed")
         report = run_cycle(db)
     logger.info(
         "detection cycle: rules=%s failed=%s alerts_created=%s merged=%s mails=%s",

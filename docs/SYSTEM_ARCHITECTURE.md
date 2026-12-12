@@ -115,6 +115,23 @@ Zeek and Suricata run on a network the owner is authorized to monitor. Their JSO
 the ingest API as `zeek` or `suricata` sources (upload with a source key, or tailed by the
 agent). Only metadata is stored; packet payloads are not indexed.
 
+### Incidents and threat intelligence (Phase 06)
+
+Analysts group alerts into incidents (PostgreSQL). Every change writes an `incident_history`
+row and an audit log entry. Evidence (uploaded files, event snapshots from Elasticsearch,
+alert snapshots) is hashed with SHA-256 by the server at collection and stored with the
+incident; every download and verification appends to `evidence_custody`, recording whether the
+stored content still matches its hash.
+
+Indicators come from analysts (single entry, pasted lists) or from https feeds that the worker
+downloads on each feed's interval, before the detection cycle. Feed URLs must resolve to public
+addresses, redirects are refused, and size and time are limited, so the server cannot be made
+to fetch internal services. The built-in `indicator_match` rule loads the organization's
+active indicators (not expired, not false positive, above a confidence threshold), searches new
+events for exact matches in the IP, domain, URL and hash fields, raises one alert per indicator
+value and increments the indicator's hit count. Imported and feed indicators stay unverified
+until an analyst reviews them.
+
 ## 4. Authentication and authorization flow
 
 ```mermaid

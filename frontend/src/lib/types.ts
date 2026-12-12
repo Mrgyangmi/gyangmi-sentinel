@@ -171,7 +171,7 @@ export interface DetectionRule {
   id: string;
   name: string;
   description: string;
-  rule_type: "match" | "threshold" | "sequence" | "new_value";
+  rule_type: "match" | "threshold" | "sequence" | "new_value" | "indicator_match";
   severity: Severity;
   risk_score: number;
   definition: Record<string, unknown>;
@@ -270,6 +270,7 @@ export interface AlertDetail extends Alert {
   rule_type: string;
   assignee_name: string | null;
   history: AlertHistoryEntry[];
+  incidents: IncidentRef[];
 }
 
 export interface AlertStats {
@@ -356,6 +357,8 @@ export interface Overview {
   system: { checks: Record<string, string>; worker_last_run_at: string | null };
   endpoints: { total: number; online: number; offline: number; revoked: number } | null;
   network: { events: number; bytes: number; ids_alerts: number; dns_failed: number; top_signatures: Record<string, number> } | null;
+  incidents?: IncidentStats | null;
+  intel?: { active: number; with_hits: number; unverified: number; feeds: number; feeds_failing: number } | null;
   unavailable: string[];
 }
 
@@ -460,4 +463,140 @@ export interface NetworkOverview {
   ids_signatures: Record<string, number>;
   ids_by_severity: Record<string, number>;
   tls_server_names: Record<string, number>;
+}
+
+// ---- Phase 06: incidents and threat intelligence
+
+export type IncidentStatus = "open" | "investigating" | "contained" | "resolved" | "closed";
+
+export interface IncidentRef {
+  id: string;
+  ref: string;
+  title: string;
+  status: IncidentStatus;
+}
+
+export interface Incident {
+  id: string;
+  ref: string;
+  number: number;
+  title: string;
+  description: string;
+  classification: string;
+  severity: Severity;
+  status: IncidentStatus;
+  assignee_id: string | null;
+  assignee_name: string | null;
+  created_by: string | null;
+  opened_at: string;
+  contained_at: string | null;
+  resolved_at: string | null;
+  closed_at: string | null;
+  resolution_summary: string | null;
+  alert_count: number;
+  updated_at: string;
+}
+
+export interface Custody {
+  action: "collected" | "downloaded" | "verified";
+  actor_user_id: string | null;
+  actor_name: string | null;
+  sha256: string;
+  hash_matches: boolean;
+  ip_address: string | null;
+  created_at: string;
+}
+
+export interface Evidence {
+  id: string;
+  kind: "file" | "event" | "alert";
+  name: string;
+  description: string;
+  content_type: string;
+  size: number;
+  sha256: string;
+  source_ref: string | null;
+  collected_by: string | null;
+  collected_by_name: string | null;
+  collected_at: string;
+  custody: Custody[];
+}
+
+export interface IncidentDetail extends Incident {
+  alerts: { id: string; title: string; severity: Severity; status: AlertStatus; event_count: number; first_seen: string; last_seen: string; synthetic: boolean }[];
+  notes: { id: string; author_id: string | null; author_name: string | null; body: string; created_at: string }[];
+  evidence: Evidence[];
+  allowed_transitions: IncidentStatus[];
+}
+
+export interface TimelineItem {
+  at: string;
+  kind: string;
+  summary: string;
+  actor: string | null;
+  source: "analyst" | "system" | "event";
+}
+
+export interface IncidentStats {
+  open: number;
+  unassigned_open: number;
+  open_by_severity: Record<Severity, number>;
+  by_status: Record<IncidentStatus, number>;
+  mean_seconds_to_resolve: number | null;
+}
+
+export type IndicatorType = "ipv4" | "ipv6" | "domain" | "url" | "sha256" | "sha1" | "md5";
+export type IndicatorStatus = "unverified" | "confirmed" | "false_positive";
+
+export interface Indicator {
+  id: string;
+  type: IndicatorType;
+  value: string;
+  source_key: string;
+  feed_id: string | null;
+  source_name: string;
+  confidence: number;
+  category: string;
+  status: IndicatorStatus;
+  description: string;
+  tags: string[];
+  first_seen: string;
+  last_seen: string;
+  expires_at: string | null;
+  hit_count: number;
+  last_hit_at: string | null;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_note: string | null;
+  created_at: string;
+}
+
+export interface IntelStats {
+  total: number;
+  active: number;
+  expired: number;
+  with_hits: number;
+  by_type: Record<string, number>;
+  by_status: Record<IndicatorStatus, number>;
+  feeds: number;
+  feeds_failing: number;
+}
+
+export interface ThreatFeed {
+  id: string;
+  name: string;
+  url: string;
+  format: "text" | "csv";
+  default_type: IndicatorType | null;
+  default_confidence: number;
+  default_category: string;
+  interval_hours: number;
+  ttl_days: number;
+  is_enabled: boolean;
+  last_fetch_at: string | null;
+  last_success_at: string | null;
+  last_error: string | null;
+  last_count: number | null;
+  indicator_count: number;
+  created_at: string;
 }

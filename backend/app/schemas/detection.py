@@ -211,8 +211,28 @@ class NewValueDefinition(StrictModel):
         return self
 
 
+IndicatorType = Literal["ipv4", "ipv6", "domain", "url", "sha256", "sha1", "md5"]
+
+
+class IndicatorMatchDefinition(StrictModel):
+    """Alert when a new event contains an active threat-intelligence indicator (IP, domain, URL
+    or file hash). One alert per indicator value; repeats merge into it."""
+
+    type: Literal["indicator_match"]
+    indicator_types: list[IndicatorType] = Field(
+        default_factory=lambda: ["ipv4", "ipv6", "domain", "url", "sha256", "sha1", "md5"],
+        min_length=1,
+    )
+    min_confidence: int = Field(default=50, ge=0, le=100)
+    include_unverified: bool = True
+
+
 RuleDefinition = Annotated[
-    MatchDefinition | ThresholdDefinition | SequenceDefinition | NewValueDefinition,
+    MatchDefinition
+    | ThresholdDefinition
+    | SequenceDefinition
+    | NewValueDefinition
+    | IndicatorMatchDefinition,
     Field(discriminator="type"),
 ]
 
@@ -365,6 +385,9 @@ class AlertDetail(AlertOut):
     rule_type: str
     assignee_name: str | None
     history: list[AlertHistoryOut]
+    incidents: list[dict[str, Any]] = Field(
+        default_factory=list, description="Incidents this alert is linked to (incidents:read)."
+    )
 
 
 class AlertComment(StrictModel):

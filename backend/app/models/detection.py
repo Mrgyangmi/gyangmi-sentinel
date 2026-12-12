@@ -40,7 +40,8 @@ class DetectionRule(UUIDPrimaryKeyMixin, TenantMixin, TimestampMixin, Base):
         UniqueConstraint("organization_id", "builtin_key"),
         CheckConstraint("severity IN ('low', 'medium', 'high', 'critical')", name="severity"),
         CheckConstraint(
-            "rule_type IN ('match', 'threshold', 'sequence', 'new_value')", name="rule_type"
+            "rule_type IN ('match', 'threshold', 'sequence', 'new_value', 'indicator_match')",
+            name="rule_type",
         ),
         CheckConstraint("risk_score BETWEEN 0 AND 100", name="risk_score_range"),
     )

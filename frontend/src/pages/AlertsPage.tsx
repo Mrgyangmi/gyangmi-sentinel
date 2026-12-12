@@ -9,7 +9,8 @@ import { Badge, Button, EmptyState, ErrorState, Field, PageHeader, Spinner, inpu
 import { apiRequest } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { errorMessage, formatDateTime, formatGroup } from "../lib/format";
-import type { Alert, AlertDetail, AlertStats, Page, SecurityEvent } from "../lib/types";
+import type { Alert, AlertDetail, AlertStats, Incident, Page, SecurityEvent } from "../lib/types";
+import { NewIncidentModal } from "./IncidentsPage";
 
 const STATUS_FILTERS = [
   { id: "open", label: "Open (new + acknowledged)", value: ["new", "acknowledged"] },
@@ -80,6 +81,56 @@ function logLink(group: Record<string, unknown>): string {
   const params = new URLSearchParams();
   for (const [k, v] of Object.entries(group)) if (map[k]) params.set(map[k], String(v));
   return `/logs?${params}`;
+}
+
+function IncidentLinks({ alert }: { alert: AlertDetail }) {
+  const { can } = useAuth();
+  const qc = useQueryClient();
+  const [creating, setCreating] = useState(false);
+  const [target, setTarget] = useState("");
+  const canWrite = can("incidents:write");
+  const open = useQuery({
+    queryKey: ["incidents", "pick"],
+    queryFn: () => apiRequest<Page<Incident>>("/incidents", { query: { status: ["open", "investigating", "contained"], page_size: 100 } }),
+    enabled: canWrite,
+  });
+  const link = useMutation({
+    mutationFn: () => apiRequest(`/incidents/${target}/alerts`, { method: "POST", body: { alert_ids: [alert.id] } }),
+    onSuccess: () => { setTarget(""); void qc.invalidateQueries({ queryKey: ["alert", alert.id] }); void qc.invalidateQueries({ queryKey: ["incidents"] }); },
+  });
+  if (!can("incidents:read")) return null;
+  const linked = new Set(alert.incidents.map((i) => i.id));
+  const choices = (open.data?.items ?? []).filter((i) => !linked.has(i.id));
+  return (
+    <section>
+      <h3 className="mb-2 font-medium text-slate-200">Incidents</h3>
+      {alert.incidents.length === 0 ? <p className="text-slate-500">Not part of an incident.</p> : (
+        <ul className="space-y-1">
+          {alert.incidents.map((i) => (
+            <li key={i.id}><Link className="text-sky-400 hover:underline" to={`/incidents/${i.id}`}>{i.ref}: {i.title}</Link> <span className="text-xs text-slate-500">({i.status})</span></li>
+          ))}
+        </ul>
+      )}
+      {canWrite && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Button variant="secondary" onClick={() => setCreating(true)}>Create incident from alert</Button>
+          {choices.length > 0 && (
+            <>
+              <div className="w-72">
+                <select className={inputClass} aria-label="Existing incident" value={target} onChange={(e) => setTarget(e.target.value)}>
+                  <option value="">Add to existing incident…</option>
+                  {choices.map((i) => <option key={i.id} value={i.id}>{i.ref}: {i.title}</option>)}
+                </select>
+              </div>
+              <Button variant="ghost" disabled={!target} loading={link.isPending} onClick={() => link.mutate()}>Add to incident</Button>
+            </>
+          )}
+        </div>
+      )}
+      {link.error && <ErrorState message={errorMessage(link.error)} />}
+      {creating && <NewIncidentModal onClose={() => setCreating(false)} alertIds={[alert.id]} defaults={{ title: alert.title, severity: alert.severity }} />}
+    </section>
+  );
 }
 
 function AlertDrawer({ id, onClose }: { id: string; onClose: () => void }) {
@@ -203,6 +254,8 @@ function AlertDrawer({ id, onClose }: { id: string; onClose: () => void }) {
                 {act.error && <ErrorState message={errorMessage(act.error)} />}
               </div>
             )}
+
+            <IncidentLinks alert={a} />
 
             <section>
               <h3 className="mb-2 font-medium text-slate-200">Evidence ({a.evidence_event_ids.length} stored)</h3>

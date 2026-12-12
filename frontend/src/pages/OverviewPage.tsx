@@ -238,6 +238,31 @@ export function OverviewPage() {
             </div>
           )}
 
+          {(data.incidents || data.intel) && (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {data.incidents && (
+                <Panel title="Incidents" action={<Link className="text-xs text-sky-400 hover:text-sky-300" to="/incidents">Incident Center</Link>}>
+                  <dl className="grid grid-cols-4 gap-2 text-sm">
+                    <div><dt className="text-xs text-slate-500">Active</dt><dd className="text-slate-200">{data.incidents.open}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Critical / high</dt><dd className={data.incidents.open_by_severity.critical + data.incidents.open_by_severity.high ? "text-rose-300" : "text-slate-200"}>{data.incidents.open_by_severity.critical + data.incidents.open_by_severity.high}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Unassigned</dt><dd className="text-slate-200">{data.incidents.unassigned_open}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Mean time to resolve</dt><dd className="text-slate-200">{formatDuration(data.incidents.mean_seconds_to_resolve)}</dd></div>
+                  </dl>
+                </Panel>
+              )}
+              {data.intel && (
+                <Panel title="Threat intelligence" action={<Link className="text-xs text-sky-400 hover:text-sky-300" to="/threat-intel">Threat Intelligence</Link>}>
+                  <dl className="grid grid-cols-4 gap-2 text-sm">
+                    <div><dt className="text-xs text-slate-500">Active indicators</dt><dd className="text-slate-200">{data.intel.active}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Seen in events</dt><dd className={data.intel.with_hits ? "text-amber-300" : "text-slate-200"}>{data.intel.with_hits}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Awaiting review</dt><dd className="text-slate-200">{data.intel.unverified}</dd></div>
+                    <div><dt className="text-xs text-slate-500">Feeds failing</dt><dd className={data.intel.feeds_failing ? "text-rose-300" : "text-slate-200"}>{data.intel.feeds_failing} / {data.intel.feeds}</dd></div>
+                  </dl>
+                </Panel>
+              )}
+            </div>
+          )}
+
           <div className="grid gap-4 lg:grid-cols-2">
             {data.collection && (
               <Panel title="Collection status">

@@ -29,6 +29,14 @@ ERROR_DETAILS = {
 }
 
 
+def _dns_name(value: object) -> str | None:
+    """DNS names are case-insensitive: store them lower-case without the trailing dot, so
+    exact matching (rules, threat indicators) works regardless of how a client typed them."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    return value.strip().rstrip(".").lower() or None
+
+
 def _error(reason: str) -> NormalizationError:
     return NormalizationError(reason, ERROR_DETAILS.get(reason, reason))
 
@@ -135,7 +143,7 @@ def normalize_zeek(raw: RawEvent, now: datetime) -> Normalized:
             [{"data": str(a)} for a in answers][:20] if isinstance(answers, list) else None
         )
         ecs["dns"] = {
-            "question": {"name": rec.get("query"), "type": rec.get("qtype_name")},
+            "question": {"name": _dns_name(rec.get("query")), "type": rec.get("qtype_name")},
             "response_code": rec.get("rcode_name"),
             "answers": answer_list,
         }
@@ -144,7 +152,7 @@ def normalize_zeek(raw: RawEvent, now: datetime) -> Normalized:
         n.type = ["protocol", "access"]
         network["protocol"] = "http"
         code = to_int(rec.get("status_code"))
-        ecs["url"] = {"domain": rec.get("host"), "path": rec.get("uri")}
+        ecs["url"] = {"domain": _dns_name(rec.get("host")), "path": rec.get("uri")}
         ecs["http"] = {"request": {"method": rec.get("method")},
                        "response": {"status_code": code}}  # fmt: skip
         ecs["user_agent"] = {"original": rec.get("user_agent")}
@@ -153,7 +161,7 @@ def normalize_zeek(raw: RawEvent, now: datetime) -> Normalized:
         n.type = ["protocol", "connection"]
         network["protocol"] = "tls"
         ecs["tls"] = {"version": rec.get("version"), "cipher": rec.get("cipher"),
-                      "client": {"server_name": rec.get("server_name")},
+                      "client": {"server_name": _dns_name(rec.get("server_name"))},
                       "established": rec.get("established")}  # fmt: skip
     elif kind == "notice":
         n.category = ["intrusion_detection", "network"]
@@ -223,13 +231,13 @@ def normalize_suricata(raw: RawEvent, now: datetime) -> Normalized:
         dns = rec.get("dns") or {}
         network["protocol"] = "dns"
         n.type = ["protocol", "info"]
-        ecs["dns"] = {"question": {"name": dns.get("rrname"), "type": dns.get("rrtype")},
+        ecs["dns"] = {"question": {"name": _dns_name(dns.get("rrname")), "type": dns.get("rrtype")},
                       "response_code": dns.get("rcode"), "type": dns.get("type")}  # fmt: skip
     elif event_type == "http":
         http = rec.get("http") or {}
         network["protocol"] = "http"
         n.type = ["protocol", "access"]
-        ecs["url"] = {"domain": http.get("hostname"), "path": http.get("url")}
+        ecs["url"] = {"domain": _dns_name(http.get("hostname")), "path": http.get("url")}
         ecs["http"] = {"request": {"method": http.get("http_method")},
                        "response": {"status_code": to_int(http.get("status"))}}  # fmt: skip
         ecs["user_agent"] = {"original": http.get("http_user_agent")}
@@ -237,7 +245,10 @@ def normalize_suricata(raw: RawEvent, now: datetime) -> Normalized:
         tls = rec.get("tls") or {}
         network["protocol"] = "tls"
         n.type = ["protocol", "connection"]
-        ecs["tls"] = {"version": tls.get("version"), "client": {"server_name": tls.get("sni")}}
+        ecs["tls"] = {
+            "version": tls.get("version"),
+            "client": {"server_name": _dns_name(tls.get("sni"))},
+        }
     elif event_type == "flow":
         flow = rec.get("flow") or {}
         n.type = ["connection", "end"]
