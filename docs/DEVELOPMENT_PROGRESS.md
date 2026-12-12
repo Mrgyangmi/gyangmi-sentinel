@@ -17,7 +17,8 @@ Last updated: 2026-12-12
 | Bootstrap CLI | Done |
 | Tests (44) + lint + dependency audit | Done (see TEST_RESULTS.md) |
 | Dockerfile, Compose, GitHub Actions | Done (CI not yet run: repo not pushed) |
-| Owner tests on Mac, then push to GitHub | **Waiting on owner** |
+| Owner tests on Mac | Done: 44 passed (Python 3.14, PostgreSQL 16.16) |
+| Push to GitHub | Waiting on owner |
 | Frontend scaffold: login (with MFA), app shell, user management page | Next |
 
 ## Module status

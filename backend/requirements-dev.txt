@@ -1,4 +1,4 @@
 -r requirements.txt
 pytest==9.2.0
-httpx==0.29.0  # used by fastapi.testclient
+httpx2==2.18.1  # used by fastapi.testclient (starlette prefers httpx2)
 ruff==0.17.7

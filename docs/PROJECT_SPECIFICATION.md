@@ -87,7 +87,7 @@ These are targets. Measured values are recorded in `TEST_RESULTS.md` only after 
 
 | Layer | Technology | Version tested |
 |---|---|---|
-| Language | Python | 3.13 |
+| Language | Python | 3.13 (CI, Docker), 3.14 (owner Mac) |
 | API | FastAPI | 0.168.0 |
 | Validation | Pydantic / pydantic-settings | 2.14.4 / 2.16.4 |
 | ORM / migrations | SQLAlchemy / Alembic | 2.1.10 / 1.20.1 |
@@ -95,8 +95,8 @@ These are targets. Measured values are recorded in `TEST_RESULTS.md` only after 
 | Password hashing | pwdlib + argon2-cffi (Argon2id) | 0.4.2 / 25.1.0 |
 | Tokens | PyJWT | 2.15.1 |
 | MFA | pyotp (RFC 6238 TOTP) | 2.12.5 |
-| Database | PostgreSQL | 16 |
-| Tests / lint | pytest / ruff | 9.2.0 / 0.17.7 |
+| Database | PostgreSQL | 16 (16.15 Linux, 16.16 macOS Homebrew) |
+| Tests / lint | pytest / httpx2 / ruff | 9.2.0 / 2.18.1 / 0.17.7 |
 | Frontend | React + TypeScript + Vite + Tailwind CSS + TanStack Query | pinned in `frontend/package.json` (Phase 01b) |
 | Event store | Elasticsearch | 8.x / 9.x — chosen and pinned in Phase 02 after compatibility check |
 | Cache / queue | Redis | 7.x — introduced in Phase 02 when workers are added |

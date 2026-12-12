@@ -2,6 +2,16 @@
 
 Only results from commands that were actually executed are recorded here.
 
+## 2026-12-12 — Phase 01 on owner's Mac
+
+| Item | Value |
+|---|---|
+| Environment | macOS on Apple Silicon (arm64), Python 3.14, PostgreSQL 16.16 (Homebrew) |
+| Command | `cd backend && pytest -v` (run by the project owner) |
+| Result | **44 passed, 3 warnings** in 5.84 s |
+| Warnings | Starlette `httpx` → `httpx2` deprecation (x1); Alembic `path_separator` deprecation (x2) |
+| Follow-up | Both warnings fixed: dev dependency switched to `httpx2==2.18.1`, `path_separator = os` added to `alembic.ini`. Re-run in the Linux container: 44 passed, 0 warnings. |
+
 ## 2026-12-12 — Phase 01 (Project Foundation)
 
 | Item | Value |

@@ -18,5 +18,8 @@ versioning: [SemVer](https://semver.org/).
 - Users API: list/search/filter/paginate, create, update, deactivate, role assignment, unlock,
   session listing and revocation; login history and audit log APIs.
 - Bootstrap CLI for the first organization and admin.
-- 44 automated tests against real PostgreSQL; Ruff lint.
+- 44 automated tests against real PostgreSQL (verified on Linux and macOS); Ruff lint.
+
+### Fixed
+- Test warnings: switched test client dependency to httpx2; set Alembic `path_separator`.
 - Dockerfile, Docker Compose (PostgreSQL + backend), GitHub Actions CI.
