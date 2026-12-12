@@ -17,7 +17,7 @@ Last updated: 2026-12-12
 | Bootstrap CLI | Done |
 | Tests (44) + lint + dependency audit | Done (see TEST_RESULTS.md) |
 | Dockerfile, Compose, GitHub Actions | Done (CI not yet run: repo not pushed) |
-| Owner tests on Mac | Done: 44 passed (Python 3.14, PostgreSQL 16.16) |
+| Owner tests on Mac | Done: 44 passed; full Docker stack + UI login verified by owner |
 | Push to GitHub | Waiting on owner |
 | Frontend: login (with MFA), app shell (15 pages), user management, settings | Done (10 unit + 4 E2E tests) |
 
