@@ -1,0 +1,4 @@
+2026-12-12 10:50:00.120 UTC [4101] app@appdb FATAL:  password authentication failed for user "app"
+2026-12-12 10:50:02.333 UTC [4102] [unknown]@appdb FATAL:  role "sa" does not exist
+2026-12-12 10:50:10.001 UTC [4110] LOG:  connection authorized: user=app database=appdb application_name=psql
+2026-12-12 10:55:00.000 UTC [4200] LOG:  checkpoint complete: wrote 12 buffers (0.1%)

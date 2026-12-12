@@ -1,0 +1,4 @@
+Dec 12 10:10:00 lab-web-01 systemd[1]: Started Daily apt download activities.
+Dec 12 10:10:05 lab-web-01 systemd[1]: Stopped nginx.service - A high performance web server.
+Dec 12 10:11:00 lab-web-01 kernel: EXT4-fs warning (device sda1): ext4_dx_add_entry: Directory index full!
+Dec 12 10:12:00 lab-web-01 cron[999]: (root) CMD (/usr/local/bin/backup.sh) failed with exit code 1

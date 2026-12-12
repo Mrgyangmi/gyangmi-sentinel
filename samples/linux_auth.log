@@ -1,0 +1,14 @@
+Dec 12 09:58:01 lab-web-01 sshd[2101]: Accepted publickey for alice from 192.0.2.10 port 50122 ssh2: ED25519 SHA256:abc
+Dec 12 09:58:01 lab-web-01 sshd[2101]: pam_unix(sshd:session): session opened for user alice(uid=1000) by (uid=0)
+Dec 12 10:00:01 lab-web-01 sshd[2201]: Failed password for invalid user admin from 203.0.113.50 port 41022 ssh2
+Dec 12 10:00:03 lab-web-01 sshd[2201]: Failed password for invalid user admin from 203.0.113.50 port 41022 ssh2
+Dec 12 10:00:05 lab-web-01 sshd[2203]: Failed password for root from 203.0.113.50 port 41030 ssh2
+Dec 12 10:00:07 lab-web-01 sshd[2203]: Failed password for root from 203.0.113.50 port 41030 ssh2
+Dec 12 10:00:09 lab-web-01 sshd[2205]: Failed password for root from 203.0.113.50 port 41036 ssh2
+Dec 12 10:00:10 lab-web-01 sshd[2207]: Invalid user oracle from 203.0.113.50 port 41040
+Dec 12 10:00:11 lab-web-01 sshd[2209]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=203.0.113.50  user=root
+Dec 12 10:02:00 lab-web-01 sudo:    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/systemctl restart nginx
+Dec 12 10:03:30 lab-web-01 sudo:      bob : 3 incorrect password attempts ; TTY=pts/1 ; PWD=/home/bob ; USER=root ; COMMAND=/bin/cat /etc/shadow
+Dec 12 10:05:00 lab-web-01 useradd[2301]: new user: name=backdoor, UID=1005, GID=1005, home=/home/backdoor, shell=/bin/bash, from=/dev/pts/0
+Dec 12 10:05:02 lab-web-01 usermod[2305]: add 'backdoor' to group 'sudo'
+2026-12-12T10:06:00.123456+09:00 lab-db-01 sshd[3001]: Accepted password for carol from 198.51.100.7 port 60000 ssh2

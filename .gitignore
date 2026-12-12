@@ -20,6 +20,8 @@ htmlcov/
 node_modules/
 dist/
 *.log
+# Synthetic sample logs are documentation IP ranges only and are meant to be committed.
+!samples/*.log
 
 # Rust
 target/
