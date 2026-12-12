@@ -137,13 +137,23 @@ Append-only; the application role has no `UPDATE`/`DELETE` grant in production.
 | ip_address | varchar(45) null | |
 | created_at | timestamptz | indexed `(organization_id, created_at)` |
 
+## 3b. Phase 02 tables (implemented, migration 0002)
+
+All rows carry `organization_id` (tenant) and `id` (UUID). Events themselves live in
+Elasticsearch; PostgreSQL keeps sources, batch records and failures.
+
+| Table | Columns | Rules |
+|---|---|---|
+| log_sources | name, source_type, description, api_key_prefix, api_key_hash (SHA-256, unique), is_active, retention_days, last_seen_at, events_accepted_total, last_chain_hash, created_by | name unique per org; source_type in (linux_auth, linux_syslog, windows_security, json_app, firewall, postgresql); retention 1–3650 days. Retention lives here (the planned separate `retention_policies` table was not needed). |
+| security_events_metadata | source_id, received_at, status (stored/partial/rejected), received, accepted, duplicates, failed, first/last_event_at, processing_ms, content_sha256, previous_chain_hash, chain_hash | one row per ingest request; `content_sha256` = SHA-256 of the batch's raw-line hashes; `chain_hash = sha256(previous_chain_hash:content_sha256)` makes removal or edits detectable |
+| ingestion_failures | source_id, batch_id, position, reason, detail, raw_excerpt (redacted, ≤ 2000 chars), received_at | nothing rejected is dropped silently |
+
+Permissions added: `sources:read` (admin, analyst, viewer) and `sources:write` (admin).
+
 ## 4. Planned tables (later phases)
 
 | Table | Phase | Key columns |
 |---|---|---|
-| security_events_metadata | 02 | org, batch_id, source_type, received, accepted, duplicates, failed, es_index, first/last event time |
-| ingestion_failures | 02 | org, source, reason, raw_excerpt (redacted, truncated), received_at |
-| log_sources | 02 | org, name, type (linux/windows/firewall/app/db/zeek/suricata), retention_days, last_seen_at |
 | detection_rules | 03 | org, name, type (match/threshold/sequence), severity, risk_score, is_enabled, current_version_id |
 | detection_rule_versions | 03 | rule_id, version (unique per rule), definition jsonb, created_by, change_note, validated_at |
 | detection_executions | 03 | rule_version_id, started_at, finished_at, status, events_scanned, matches, error |
@@ -171,9 +181,8 @@ Append-only; the application role has no `UPDATE`/`DELETE` grant in production.
 | tickets | 08 | org, incident_id, external_ref, status |
 | report_jobs | 08 | org, type, period_start, period_end, format (pdf/csv), status, file_uri, sha256, requested_by |
 | compliance_evidence | 08 | org, control_ref, description, evidence_uri, collected_at, note ("evidence, not certification") |
-| retention_policies | 02 | org, data_type, retain_days, archive_target |
 
-## 5. Elasticsearch event schema (Phase 02 preview)
+## 5. Elasticsearch event schema (implemented in Phase 02)
 
 Index pattern `sentinel-events-<org_slug>-YYYY.MM.DD`, ECS-aligned:
 
@@ -181,17 +190,22 @@ Index pattern `sentinel-events-<org_slug>-YYYY.MM.DD`, ECS-aligned:
 {
   "@timestamp": "2026-12-12T11:00:00Z",
   "event": {"id": "sha256…", "kind": "event", "category": ["authentication"],
-            "type": ["start"], "outcome": "failure", "dataset": "linux.auth",
+            "type": ["start"], "outcome": "failure", "dataset": "linux_auth",
             "ingested": "2026-12-12T11:00:01Z", "dataset_origin": "real|synthetic"},
+  "observer": {"source_id": "uuid", "source_name": "lab-web-01 auth", "batch_id": "uuid"},
   "organization": {"id": "uuid"},
   "host": {"name": "lab-web-01", "ip": ["10.0.0.5"], "os": {"family": "linux"}},
   "source": {"ip": "203.0.113.10", "port": 51234},
   "user": {"name": "alice"},
   "process": {"name": "sshd", "pid": 1234},
   "message": "Failed password for alice from 203.0.113.10",
-  "log": {"original_sha256": "…"}
+  "log": {"original": "<redacted raw line>", "original_sha256": "…"}
 }
 ```
+
+`event.id = sha256(org_id | source_id | sha256(raw))`, written with `op_type=create`, so a
+re-sent line is reported as a duplicate instead of stored twice. Secrets such as
+`password=`, tokens and API keys are redacted before storage.
 
 ## 6. Integrity, transactions, and permissions
 

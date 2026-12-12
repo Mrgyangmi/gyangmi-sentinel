@@ -6,10 +6,11 @@ Honest list of what is not done or not yet hardened. Updated every phase.
 
 1. **Refresh token in `sessionStorage`.** The access token lives only in memory, but the
    refresh token is readable by JavaScript in the same tab, so an XSS bug could steal it.
-   Mitigations: strict CSP, no `dangerouslySetInnerHTML`, React escaping. Planned: move the
+   Mitigations: strict CSP, React escaping, and `dangerouslySetInnerHTML` used only for the
+   locally generated MFA QR code SVG. Planned: move the
    refresh token to an `HttpOnly`, `Secure`, `SameSite=Strict` cookie with CSRF protection.
-2. **Rate limiting is in-process memory.** Correct for one backend process; with several
-   replicas each has its own counters. Moves to Redis in Phase 02.
+2. ~~Rate limiting is in-process memory.~~ Fixed in Phase 02: Redis-backed when
+   `SENTINEL_REDIS_URL` is set (falls back to memory if Redis is unreachable).
 3. **TOTP secrets are stored unencrypted** in `users.mfa_secret`. Planned: application-level
    encryption with a key from the environment (Fernet) before v1.0.
 4. **No MFA recovery codes.** An admin must disable MFA for a locked-out user by direct
@@ -22,7 +23,30 @@ Honest list of what is not done or not yet hardened. Updated every phase.
 8. **Organizations are created only through the CLI.** No multi-tenant admin API yet.
 9. **Custom roles** are supported by the schema but have no API yet (built-in roles only).
 10. **CI has not run yet** because the repository has not been pushed to GitHub.
-12. **MFA setup shows the key as text, not a QR code.** Manual entry works in all authenticator
-    apps; a QR code renderer will be added.
-13. **Custom role editing UI** does not exist (built-in roles only, matching the API).
+12. ~~MFA setup shows the key as text only.~~ Fixed in Phase 02: QR code rendered locally in the
+    browser (no external QR service).
 11. **No performance measurements yet.** Targets in the specification are not validated.
+13. **Custom role editing UI** does not exist (built-in roles only, matching the API).
+
+## Phase 02
+
+1. **The backend uses the `elastic` superuser.** Planned: a dedicated Elasticsearch role and API
+   key limited to `sentinel-events-*` indices (Phase 09 hardening).
+2. **No TLS between containers** (Elasticsearch HTTP TLS is off in Compose). Fine on one laptop;
+   not for a network deployment.
+3. **Ingestion is synchronous.** The API writes to Elasticsearch before answering; there is no
+   queue yet, so very large bursts are slowed by the rate limit (600 requests/min per source).
+   A Redis Streams buffer is planned if measurements show the need.
+4. **The integrity chain covers batch records, not each Elasticsearch document.** It proves that
+   batch metadata was not changed or removed; someone with direct Elasticsearch admin access
+   could still change stored documents. Each document keeps the SHA-256 of its raw line.
+5. **Timestamps without a time zone are treated as UTC.** Syslog lines (RFC 3164) have no year
+   or zone; the year is inferred (with rollover at New Year).
+6. **No archive or snapshot.** Retention deletes old events; Elasticsearch snapshots to cold
+   storage are not configured.
+7. **No collector agent yet.** Lab collection uses the `ship` CLI or Fluent Bit's `http` output
+   (Filebeat cannot send to a plain HTTP API). The Rust agent arrives in Phase 05.
+8. **Windows events must be JSON** (for example from Winlogbeat or NXLog). Raw `.evtx` files are
+   not parsed.
+9. **Normalizers cover common formats only.** Lines that do not match are kept as ingestion
+   failures for review rather than guessed.

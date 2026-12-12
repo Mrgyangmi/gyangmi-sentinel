@@ -2,6 +2,29 @@
 
 Only results from commands that were actually executed are recorded here.
 
+## 2026-12-12 — Phase 02 (Security Data Pipeline)
+
+| Item | Value |
+|---|---|
+| Environment | Linux container, Python 3.13, PostgreSQL 16, Elasticsearch 9.3.3 (security on), Redis 8.2, Node 22.23, Chrome for Testing 158 |
+| Backend | `SENTINEL_REQUIRE_ES=1 pytest` → **75 passed**; `SENTINEL_REQUIRE_REDIS=1 pytest tests/test_rate_limit_redis.py` → **3 passed** (78 total); `ruff check` clean |
+| Migration | `alembic upgrade head` → `downgrade 0001` → `upgrade head` all succeeded |
+| Frontend | lint clean, typecheck clean, `npm test` → **11 passed**, build OK (JS 388 kB, 120 kB gzip), `npm audit` → 0 vulnerabilities |
+| E2E vs dev servers | `npm run test:e2e` → **7 passed** (backend with Elasticsearch + Redis) |
+| E2E vs Docker stack | `E2E_BASE_URL=http://localhost:8080` against `docker compose` (postgres, elasticsearch, redis, backend, frontend all healthy) → **7 passed** |
+| Sample data | `python -m app.cli ship --synthetic` of all 6 sample files into the Docker stack → 38 accepted, 0 failed |
+| Bugs found by E2E | Log source event count stayed stale until reload (fixed: refetch on open). Sign-in rate limit (10/min) is hit by the E2E suite when re-run quickly; CI raises it to 30 for the E2E job only. |
+
+New backend tests: 20 normalizer cases (all 6 log types, redaction, timestamps), 11 ingest/search
+cases (keys, tenant isolation, duplicates, failures, integrity tamper detection, retention,
+pagination, stats, permissions), 3 Redis limiter cases. New E2E scenarios: admin creates a log
+source in the UI, sends synthetic events with the key, re-sends them (counted as duplicates),
+finds them by host and outcome, opens event details, sees the rejected line under Ingestion
+failures and verifies the hash chain; Security Events filters by a top source IP; MFA setup shows
+a QR code and the manual key.
+
+Not tested in this phase: Fluent Bit as a collector, ingestion throughput, macOS (owner run pending).
+
 ## 2026-12-12 — Phase 01b (Frontend foundation)
 
 | Item | Value |

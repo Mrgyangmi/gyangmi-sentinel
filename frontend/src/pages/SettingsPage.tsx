@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Badge, Button, ErrorState, Field, PageHeader, inputClass } from "../components/ui";
+import { QrCode } from "../components/QrCode";
 import { apiRequest } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { errorMessage } from "../lib/format";
@@ -123,9 +124,11 @@ function MfaCard() {
       {!user?.mfa_enabled && setup && (
         <form onSubmit={enable} className="space-y-3">
           <p className="text-sm text-slate-400">
-            Add a new account in your authenticator app (Google Authenticator, Microsoft
-            Authenticator, 1Password…) using this setup key, then enter the 6-digit code.
+            Scan this QR code with your authenticator app (Google Authenticator, Microsoft
+            Authenticator, 1Password…), then enter the 6-digit code. Do not share or screenshot it.
           </p>
+          <QrCode value={setup.provisioning_uri} label="MFA setup QR code" />
+          <p className="text-xs text-slate-500">Can't scan? Enter this setup key manually:</p>
           <div className="rounded-md bg-slate-950 p-3 font-mono text-sm break-all text-sky-300" data-testid="mfa-secret">{setup.secret}</div>
           <details className="text-xs text-slate-500">
             <summary className="cursor-pointer">Show otpauth URI</summary>

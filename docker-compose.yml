@@ -37,7 +37,6 @@ services:
     ports:
       - "127.0.0.1:9200:9200"
     ulimits:
-      memlock: { soft: -1, hard: -1 }
       nofile: { soft: 65536, hard: 65536 }
     healthcheck:
       test: ["CMD-SHELL", "curl -s -u elastic:$${ELASTIC_PASSWORD} http://localhost:9200/_cluster/health | grep -qE '\"status\":\"(green|yellow)\"'"]
@@ -76,6 +75,9 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    volumes:
+      # Synthetic sample logs for the lab, read-only (used with `python -m app.cli ship`).
+      - ./samples:/app/samples:ro
     security_opt:
       - no-new-privileges:true
 

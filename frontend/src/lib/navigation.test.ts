@@ -7,8 +7,10 @@ describe("navigation", () => {
     expect(new Set(NAV_ITEMS.map((i) => i.path)).size).toBe(14);
   });
 
-  it("marks only Phase 01 pages as ready", () => {
-    expect(NAV_ITEMS.filter((i) => i.ready).map((i) => i.path)).toEqual(["/users", "/settings"]);
+  it("marks only implemented pages (Phases 01-02) as ready", () => {
+    expect(NAV_ITEMS.filter((i) => i.ready).map((i) => i.path)).toEqual([
+      "/events", "/logs", "/users", "/settings",
+    ]);
   });
 
   it("hides pages the user has no permission for", () => {

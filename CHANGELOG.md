@@ -31,7 +31,24 @@ versioning: [SemVer](https://semver.org/).
 - Frontend Dockerfile (nginx, unprivileged, security headers, `/api` proxy) and Compose service.
 - CI jobs for frontend checks and end-to-end tests.
 
+### Added — Phase 02 (Security Data Pipeline)
+- Elasticsearch 9.3 and Redis 8.2 services; readiness checks for both.
+- Log sources with per-source ingest keys (hashed, shown once, rotatable), enable/disable,
+  retention days; migration 0002.
+- Ingest API (JSON, array or NDJSON) with size limits, per-source rate limit, duplicate
+  detection, secret redaction, failure records and a tamper-evident batch hash chain.
+- Normalizers to ECS-style fields for Linux auth, Linux syslog, Windows Security (JSON),
+  JSON application logs, iptables/nftables firewall and PostgreSQL logs.
+- Event search with cursor pagination, event details, statistics; per-organization indices.
+- Redis-backed rate limiting for login and ingest.
+- `ship` CLI and 38 clearly labelled synthetic sample log lines.
+- Security Events overview and Log Explorer (search, sources, ingestion failures) pages.
+- MFA setup QR code rendered in the browser (owner feedback).
+- 34 new backend tests (78 total), 3 new browser end-to-end tests (7 total).
+
 ### Fixed
+- Log source list could show an old event count until the page was reloaded.
+- Removed the unused `memlock` ulimit from Compose (fails on some Docker hosts).
 - Nested `<label>` elements in the role picker (found by the end-to-end test).
 - Test warnings: switched test client dependency to httpx2; set Alembic `path_separator`.
 - Dockerfile, Docker Compose (PostgreSQL + backend), GitHub Actions CI.

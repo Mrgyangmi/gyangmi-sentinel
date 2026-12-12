@@ -3,9 +3,10 @@
 **An open-source, modular, Python and Rust based Security Information and Event Management
 (SIEM) and security monitoring platform.**
 
-> Status: **Phase 01 — Project Foundation (v0.1.0).** Authentication, MFA, role-based access
-> control, user management and audit logging are implemented and tested, with a React UI.
-> Security data pipeline, detection, alerts and the dashboard come next. Not production ready.
+> Status: **Phase 02 — Security Data Pipeline (v0.2.0).** Authentication, MFA, role-based access
+> control, user management, audit logging, log sources, ingestion and normalization of six log
+> types into Elasticsearch, and event search are implemented and tested, with a React UI.
+> Detection rules, alerts and the dashboard come next. Not production ready.
 > See [Development progress](docs/DEVELOPMENT_PROGRESS.md).
 
 ## What it does (target for v1.0)
@@ -18,7 +19,7 @@ response playbooks, and produces reports and audit evidence.
 | # | Module | Status |
 |---|---|---|
 | 01 | Security Dashboard | Planned (Phase 04) |
-| 02 | Log Management | Planned (Phase 02) |
+| 02 | Log Management | **Implemented** (ingest API, 6 normalizers, Log Explorer, Security Events) |
 | 03 | Threat Detection Engine | Planned (Phase 03) |
 | 04 | Alert Management | Planned (Phase 03) |
 | 05 | Network Monitoring (Zeek, Suricata) | Planned (Phase 05) |
@@ -33,7 +34,7 @@ response playbooks, and produces reports and audit evidence.
 ## Architecture
 
 ```
-Data sources → Collectors (Filebeat / Rust agent) → Ingestion API → Validation & normalization
+Data sources → Collectors (Fluent Bit or `ship` CLI now, Rust agent in Phase 05) → Ingestion API → Validation & normalization
 → Elasticsearch (events) + PostgreSQL (business records) → Detection engine → Alerts
 → Incidents → Analyst-approved response → React dashboard → Reports & audit
 ```
@@ -50,8 +51,10 @@ Docker Compose · GitHub Actions. Planned: Elasticsearch, Redis, Rust agent, Zee
 
 ## Screenshots
 
-| Login | User management |
+| Security Events (synthetic sample data) | Log Explorer |
 |---|---|
+| ![Security events](docs/screenshots/security-events.png) | ![Log explorer](docs/screenshots/log-explorer-search.png) |
+| **Login** | **User management** |
 | ![Login](docs/screenshots/login.png) | ![User management](docs/screenshots/user-management.png) |
 
 ## Quick start (Docker)
@@ -60,7 +63,8 @@ Docker Compose · GitHub Actions. Planned: Elasticsearch, Redis, Rust agent, Zee
 git clone https://github.com/Mrgyangmi/gyangmi-sentinel.git
 cd gyangmi-sentinel
 cp .env.example .env
-# Edit .env: set POSTGRES_PASSWORD, the same password inside SENTINEL_DATABASE_URL,
+# Edit .env: set POSTGRES_PASSWORD (and the same value inside SENTINEL_DATABASE_URL),
+# ELASTIC_PASSWORD (and the same value in SENTINEL_ELASTICSEARCH_PASSWORD),
 # and SENTINEL_SECRET_KEY (python3 -c "import secrets; print(secrets.token_urlsafe(48))")
 docker compose up -d --build
 docker compose exec backend python -m app.cli bootstrap \

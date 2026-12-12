@@ -129,6 +129,8 @@ jobs:
       SENTINEL_SECRET_KEY: ci-only-secret-key-not-used-anywhere-else-0123456789
       SENTINEL_ELASTICSEARCH_PASSWORD: es_dev_password
       E2E_ADMIN_PASSWORD: Ci!Admin-Passw0rd-2026
+      # Several sign-ins run within one minute; production keeps the default of 10.
+      SENTINEL_AUTH_RATE_LIMIT_REQUESTS: "30"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

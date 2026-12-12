@@ -30,6 +30,7 @@ test("rejects wrong credentials", async ({ page }) => {
 
 test("admin creates an analyst user", async ({ page }) => {
   await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+  await page.getByRole("link", { name: /User Management/ }).click();
   await expect(page.getByRole("heading", { name: "User Management" })).toBeVisible();
 
   await page.getByRole("button", { name: "New user" }).click();
@@ -57,9 +58,18 @@ test("planned modules are labelled, not faked", async ({ page }) => {
   await expect(page.getByText("Planned for Phase 03")).toBeVisible();
 });
 
+test("MFA setup shows a locally rendered QR code and the manual key", async ({ page }) => {
+  await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
+  await page.getByRole("link", { name: /System Settings/ }).click();
+  await page.getByRole("button", { name: "Set up authenticator app" }).click();
+  await expect(page.getByRole("img", { name: "MFA setup QR code" }).locator("svg")).toBeVisible();
+  await expect(page.getByTestId("mfa-secret")).toHaveText(/^[A-Z2-7]{16,}$/);
+});
+
 test("analyst cannot reach user management", async ({ page }) => {
   await signIn(page, analystEmail, analystPassword);
-  await expect(page.getByRole("heading", { name: "System Settings" })).toBeVisible();
+  // Analysts land on the first module they can use.
+  await expect(page.getByRole("heading", { name: "Security Events" })).toBeVisible();
   await expect(page.getByRole("link", { name: /User Management/ })).toHaveCount(0);
   await page.goto("/users");
   await expect(page.getByText("Restoring session…").or(page.getByText("Access denied"))).toBeVisible();

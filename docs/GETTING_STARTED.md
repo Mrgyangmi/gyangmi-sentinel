@@ -1,6 +1,6 @@
 # Getting Started (macOS and Linux)
 
-This guide takes you from a clean machine to a running, tested Gyangmi Sentinel backend.
+This guide takes you from a clean machine to a running, tested Gyangmi Sentinel.
 Commands are for macOS (Apple Silicon or Intel) with notes for Linux.
 
 ## 1. Hardware
@@ -57,13 +57,22 @@ In `.env` change:
 
 - `POSTGRES_PASSWORD=` → a strong password
 - the same password inside `SENTINEL_DATABASE_URL=` (after `sentinel:` and before `@postgres`)
+- `ELASTIC_PASSWORD=` → another strong password
+- the same value in `SENTINEL_ELASTICSEARCH_PASSWORD=`
 - `SENTINEL_SECRET_KEY=` → the random value you copied
+
+Updating from Phase 01? Your old `.env` does not have the Elasticsearch and Redis lines. Copy
+`.env.example` to `.env` again and fill in all values (you can reuse your old PostgreSQL password
+and secret key).
+
+Docker Desktop needs at least **6 GB of memory** for Elasticsearch: Docker Desktop → Settings →
+Resources → Memory. `ES_HEAP=1g` in `.env` is enough for a lab.
 
 Start and create the first admin:
 
 ```bash
 docker compose up -d --build
-docker compose ps                       # both services should say "healthy"
+docker compose ps                       # all 5 services should say "healthy" (Elasticsearch takes ~1 minute)
 curl http://localhost:8000/health       # {"status":"ok",...}
 curl http://localhost:8000/ready        # {"status":"ready",...}
 
@@ -80,6 +89,25 @@ Or use the API directly: open <http://localhost:8000/docs>, use **POST /api/v1/a
 `{"organization": "gyangmi-lab", "email": "admin@example.com", "password": "..."}`,
 copy the `access_token`, click **Authorize**, paste it, and try **GET /api/v1/auth/me**.
 
+### Send the synthetic sample logs (lab only)
+
+1. In the web app open **Log Explorer → Sources → Add log source**. Name it `lab linux auth`,
+   type `linux_auth`, then **Create source**. Copy the key (`gsk_...`); it is shown only once.
+2. In a terminal, from the project folder:
+
+```bash
+docker compose exec backend python -m app.cli ship --synthetic \
+  --source-key 'PASTE_THE_KEY_HERE' samples/linux_auth.log
+# expected: accepted=14 duplicates=0 failed=0
+```
+
+Repeat with a new source for each file and type: `linux_syslog.log` (linux_syslog),
+`windows_security.ndjson` (windows_security), `app.ndjson` (json_app), `firewall.log` (firewall),
+`postgresql.log` (postgresql). The samples are dated 12 December 2026, so choose
+**Last 30 days** or **Last 365 days** in the time range if you run this later. Events sent with
+`--synthetic` show a yellow **synthetic** badge. Only send logs from systems you own or are
+authorized to monitor.
+
 Stop: `docker compose down` (keeps data) · Reset everything: `docker compose down -v`.
 
 Note: Compose publishes PostgreSQL on host port **5433** (not 5432) so it does not clash with a
@@ -87,7 +115,11 @@ PostgreSQL you may already run locally.
 
 ## 5. Option B — run the tests on your Mac (no Docker needed)
 
+Phase 02 tests also need Elasticsearch and Redis. Start just those two from Docker (they use
+the passwords in your `.env`, see Option A):
+
 ```bash
+docker compose up -d elasticsearch redis
 brew services start postgresql@16
 export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
 
@@ -102,16 +134,21 @@ source .venv/bin/activate
 pip install -r requirements-dev.txt
 
 export SENTINEL_TEST_DATABASE_URL=postgresql+psycopg://sentinel:sentinel_dev@localhost:5432/sentinel_test
+export SENTINEL_TEST_ELASTICSEARCH_PASSWORD='the ELASTIC_PASSWORD from your .env'
+export SENTINEL_REQUIRE_ES=1 SENTINEL_REQUIRE_REDIS=1
 ruff check . && ruff format --check .
 pytest -v
 ```
 
-Expected: `44 passed`. If anything fails, copy the full output into the project chat.
+Expected: `78 passed`. Tests write only to `sentinel-test-events-*` indices and Redis database 15,
+so they do not touch your lab data. If anything fails, copy the full output into the project chat.
 
 Run the API locally (without Docker):
 
 ```bash
 export SENTINEL_DATABASE_URL=postgresql+psycopg://sentinel:sentinel_dev@localhost:5432/sentinel
+export SENTINEL_ELASTICSEARCH_PASSWORD='the ELASTIC_PASSWORD from your .env'
+export SENTINEL_REDIS_URL=redis://localhost:6379/0
 alembic upgrade head
 python -m app.cli bootstrap --org-name "Gyangmi Lab" --org-slug gyangmi-lab \
   --email admin@example.com --name "Lab Admin"
@@ -140,7 +177,16 @@ created with the bootstrap command):
 ```bash
 npx playwright install chromium      # one time
 E2E_ORG=gyangmi-lab E2E_ADMIN_EMAIL=admin@example.com E2E_ADMIN_PASSWORD='your-admin-password' \
-  npm run test:e2e                   # expected: 4 passed
+  npm run test:e2e                   # expected: 7 passed
+```
+
+Sign-in is limited to 10 attempts per minute per IP. If you re-run the E2E tests at once and see
+"Too many requests", wait one minute, or start the backend with
+`SENTINEL_AUTH_RATE_LIMIT_REQUESTS=30` for local testing only.
+
+```bash
+# Ship sample logs to a locally running backend (key from Log Explorer → Sources):
+cd backend && python -m app.cli ship --synthetic --source-key 'gsk_...' ../samples/linux_auth.log
 ```
 
 ## 7. Publish to GitHub (after your local tests pass)
@@ -169,3 +215,8 @@ GitHub Actions will run lint, tests, dependency audit and a Docker build automat
 | Frontend shows "Request failed" on login | The backend is not running on port 8000, or `SENTINEL_API_URL` points elsewhere. |
 | E2E test "rejects wrong credentials" passes but others fail | Check `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` match the bootstrap admin. |
 | Login returns `mfa_required` | The user enabled MFA; send `totp_code` from the authenticator app. |
+| `elasticsearch` exits or stays "starting" | Give Docker Desktop more memory (6 GB+), check `docker compose logs elasticsearch`. |
+| `/ready` shows `"elasticsearch": "error"` | `ELASTIC_PASSWORD` and `SENTINEL_ELASTICSEARCH_PASSWORD` in `.env` differ, or ES is still starting. After changing the password you must reset the ES volume: `docker compose down` then `docker volume rm gyangmi-sentinel_es_data`. |
+| `ship` says `401` | Wrong or rotated source key, or the source is disabled. |
+| Events not visible | Widen the time range (samples are dated 12 December 2026) or set Origin to "Real and synthetic". |
+| Elasticsearch tests are "skipped" | Set `SENTINEL_REQUIRE_ES=1` to make a missing Elasticsearch fail loudly, and check the password variable. |

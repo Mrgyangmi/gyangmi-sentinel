@@ -100,7 +100,7 @@ These are targets. Measured values are recorded in `TEST_RESULTS.md` only after 
 | Frontend | React + TypeScript + Vite + Tailwind CSS + TanStack Query | pinned in `frontend/package.json` (Phase 01b) |
 | Event store | Elasticsearch | 8.x / 9.x — chosen and pinned in Phase 02 after compatibility check |
 | Cache / queue | Redis | 7.x — introduced in Phase 02 when workers are added |
-| Collectors | Elastic Agent or Filebeat, Zeek, Suricata | pinned in Phases 02 and 05 |
+| Collectors | Fluent Bit (HTTP output) or the `ship` CLI in Phase 02; Rust agent, Zeek, Suricata in Phase 05 | Filebeat dropped: it cannot send to an HTTP API |
 | Agent | Rust (stable) | 1.97 toolchain available; pinned in Phase 05 |
 | Deployment | Docker, Docker Compose, GitHub Actions | — |
 

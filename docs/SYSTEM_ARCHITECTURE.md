@@ -14,7 +14,7 @@ flowchart TD
     end
 
     subgraph Collectors
-        FB[Filebeat / Elastic Agent]
+        FB[Fluent Bit / ship CLI]
         RA[Rust agent]
     end
 
@@ -75,7 +75,7 @@ flowchart TD
 | `backend/alembic` | Database migrations | 01+ |
 | `frontend/` | React + TypeScript + Tailwind SPA | 01b+ |
 | `agent/` | Rust endpoint agent | 05 |
-| `deploy/` | Collector configs (Filebeat, Zeek, Suricata), reverse proxy | 02+ |
+| `deploy/` | Collector configs (Fluent Bit, Zeek, Suricata), reverse proxy | 02+ |
 
 ## 3. Event pipeline design (Phase 02 preview)
 

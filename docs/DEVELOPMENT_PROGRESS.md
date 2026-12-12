@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-12
 
-## Current phase: 01 — Project Foundation
+## Phase 01 — Project Foundation (done)
 
 | Step | Status |
 |---|---|
@@ -21,24 +21,43 @@ Last updated: 2026-12-12
 | Push to GitHub | Waiting on owner |
 | Frontend: login (with MFA), app shell (15 pages), user management, settings | Done (10 unit + 4 E2E tests) |
 
+## Phase 02 — Security Data Pipeline (done, waiting for owner's Mac test)
+
+| Step | Status |
+|---|---|
+| Elasticsearch 9.3.3 + Redis 8.2 in Compose; `/ready` checks both | Done |
+| Migration 0002: `log_sources`, `security_events_metadata`, `ingestion_failures`, source permissions | Done (upgrade/downgrade tested) |
+| Ingest API with per-source keys, size limits, rate limit, duplicate detection | Done |
+| Normalizers: Linux auth, Linux syslog, Windows Security (JSON), JSON app logs, iptables/nftables firewall, PostgreSQL | Done |
+| Redaction of secrets, batch hash chain + integrity check, retention per source | Done |
+| Ingestion failures kept with reason (never silently dropped) | Done |
+| Event search (cursor pagination), event detail, statistics | Done |
+| Redis-backed rate limiting (falls back to memory if Redis is down) | Done |
+| `ship` CLI and synthetic sample logs (38 events) | Done |
+| UI: Security Events overview, Log Explorer (search, sources, failures) | Done |
+| MFA setup QR code (owner feedback) | Done |
+| Tests: 78 backend, 11 unit, 7 browser end-to-end | Done (see TEST_RESULTS.md) |
+| Owner tests on Mac | Waiting on owner |
+
 ## Module status
 
 | Module | Backend | Frontend | Tests | Docs |
 |---|---|---|---|---|
 | 09 User and Access Management | Done | Done | Done | Done |
+| 02 Log Management (agent collection arrives in Phase 05) | Done | Done | Done | Done |
 | All other modules | Not started | Not started | — | Designed in blueprint |
 
 ## Next implementation task
 
-**Phase 02 — Security Data Pipeline, step 02.1.** Pin an Elasticsearch version after checking
-official compatibility notes; add `elasticsearch` and `redis` services to `docker-compose.yml`
-(memory-limited for a laptop); add the `/ready` checks for both; create migration 0002 with
-`log_sources`, `security_events_metadata`, `ingestion_failures`, `retention_policies`; then build
-the ingest endpoint with per-source API keys and the first normalizer (Linux `auth.log`).
+**Phase 03 — Detection Engine and Alerts, step 03.1.** Migration 0003 with `detection_rules`,
+`rule_versions`, `alerts`, `alert_comments`; a YAML rule format (Sigma-inspired subset:
+field match, threshold over a time window, sequence) with validation; a scheduled evaluator
+that queries Elasticsearch per organization; the first rules (SSH brute force, password spray,
+new admin group member, firewall port scan) tested against the synthetic samples; then the
+Alerts Center UI (triage states, assignment, comments).
 
 ## Remaining tasks (high level)
 
-- Phase 02 security data pipeline (Elasticsearch, Redis, ingest, normalization, log explorer)
 - Phase 03 detection engine and alerts
 - Phase 04 dashboard
 - Phase 05 endpoint (Rust agent) and network (Zeek, Suricata) monitoring

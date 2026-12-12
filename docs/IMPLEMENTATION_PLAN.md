@@ -9,7 +9,7 @@ whose tests have been executed and recorded in `TEST_RESULTS.md`.
 | Phase | Name | Modules | Est. days | Exit criteria |
 |---|---|---|---|---|
 | 01 | Project Foundation | 09 (+ repo, docs, CI) | 10 | Login with MFA, RBAC enforced, users CRUD, audit, migrations, CI green, login + users UI |
-| 02 | Security Data Pipeline | 02 | 15 | Filebeat → ingest API → Elasticsearch with validation, dedup, failures table, log explorer UI |
+| 02 | Security Data Pipeline | 02 | 15 | Collector (`ship` CLI / Fluent Bit) → ingest API → Elasticsearch with validation, dedup, failures table, log explorer UI — **Done** |
 | 03 | Detection and Alerts | 03, 04 | 20 | Rule engine with versioning and tests; alert lifecycle; email + in-app notifications |
 | 04 | Main Dashboard | 01 | 7 | All dashboard widgets from real queries |
 | 05 | Infrastructure Monitoring | 06, 05 | 25 | Rust agent enrollment on Linux; Zeek/Suricata ingest from lab PCAP; Windows after Linux tested |
@@ -39,17 +39,19 @@ Split into small, reviewable steps.
 | 01.11 | Dockerfile + `docker-compose.yml` (postgres + backend) + GitHub Actions CI | Done (CI runs on first push) |
 | 01.12 | Frontend scaffold: React + TS + Vite + Tailwind, login (with MFA), app shell with sidebar, users page, settings (MFA, password), unit + E2E tests | Done |
 
-## Phase 02 — Security Data Pipeline (outline)
+## Phase 02 — Security Data Pipeline (done)
 
 1. Choose and pin Elasticsearch version; add `elasticsearch` and `redis` services to Compose.
-2. `log_sources`, `security_events_metadata`, `ingestion_failures`, `retention_policies` migration.
+2. `log_sources`, `security_events_metadata`, `ingestion_failures` migration (retention is a column on `log_sources`).
 3. Ingest API with per-source API keys (agents come in Phase 05), NDJSON batches, size limits.
 4. Normalizers: Linux auth/syslog, Windows Security (4624/4625/4672/4688), JSON app logs,
    firewall (iptables/nftables), PostgreSQL logs. Each normalizer has fixture-based unit tests.
 5. Idempotent bulk indexing with retries; index templates and ILM-style retention.
 6. Search API with filters, time range, pagination (`search_after`).
 7. Log integrity: SHA-256 of raw lines, per-batch digest chain stored in PostgreSQL.
-8. Filebeat config under `deploy/filebeat/` for a lab Linux VM.
+8. Collector: `ship` CLI for lab files. Filebeat has no plain HTTP output, so Fluent Bit (`http`
+   output, `json_lines`, header `X-Sentinel-Source-Key`) is the documented option; the Rust
+   agent replaces both in Phase 05.
 9. Log Explorer and Security Events pages.
 
 ## Working rhythm (per day)
