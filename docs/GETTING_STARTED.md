@@ -94,7 +94,8 @@ before Phase 03), run `docker compose exec backend python -m app.cli seed-rules`
 or click **Detection Rules → Add missing built-in rules**.
 
 Open the web app at <http://localhost:8080> and sign in with organization `gyangmi-lab`,
-your admin email and password.
+your admin email and password. You land on **Security Overview**; every number there comes from
+your own events, alerts, rules and sources (all zeros until you send logs).
 
 Or use the API directly: open <http://localhost:8000/docs>, use **POST /api/v1/auth/login** with
 `{"organization": "gyangmi-lab", "email": "admin@example.com", "password": "..."}`,
@@ -161,7 +162,7 @@ ruff check . && ruff format --check .
 pytest -v
 ```
 
-Expected: `108 passed`. Tests write only to `sentinel-test-events-*` indices and Redis database 15,
+Expected: `118 passed`. Tests write only to `sentinel-test-events-*` indices and Redis database 15,
 so they do not touch your lab data. If anything fails, copy the full output into the project chat.
 
 Run the API locally (without Docker):

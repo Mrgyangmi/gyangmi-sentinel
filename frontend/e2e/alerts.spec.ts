@@ -32,11 +32,11 @@ test("brute force events raise an alert that an analyst can triage", async ({ pa
   await signIn(page);
 
   // Built-in rules exist (seeded by bootstrap or by the worker).
-  await page.getByRole("link", { name: /Detection Rules/ }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Detection Rules/ }).click();
   await expect(page.getByRole("button", { name: "Repeated authentication failures from one source" })).toBeVisible();
 
   // Create a source and send 6 failed SSH logins from one address.
-  await page.getByRole("link", { name: /Log Explorer/ }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Log Explorer/ }).click();
   await page.getByRole("tab", { name: "Sources" }).click();
   await page.getByRole("button", { name: "Add log source" }).click();
   const dialog = page.getByRole("dialog", { name: "Add log source" });
@@ -56,7 +56,7 @@ test("brute force events raise an alert that an analyst can triage", async ({ pa
   expect(resp.status()).toBe(202);
 
   // The worker runs on an interval; reload the Alerts Center until the alert shows up.
-  await page.getByRole("link", { name: /Alerts Center/ }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Alerts Center/ }).click();
   const title = `Repeated authentication failures from one source: ${attacker}`;
   await expect(async () => {
     await page.reload();
@@ -91,7 +91,7 @@ test("brute force events raise an alert that an analyst can triage", async ({ pa
 
 test("a rule can be tested without creating alerts", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("link", { name: /Detection Rules/ }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Detection Rules/ }).click();
   await page.getByRole("button", { name: "Repeated authentication failures from one source" }).click();
   const drawer = page.getByRole("dialog", { name: "Rule details" });
   await drawer.getByRole("button", { name: "Test on past events" }).click();

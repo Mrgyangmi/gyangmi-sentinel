@@ -68,3 +68,13 @@ Honest list of what is not done or not yet hardened. Updated every phase.
    notifications are sent. E-mail was tested against a local test SMTP server only.
 7. **One worker process.** Extra workers wait on a lock; there is no horizontal scaling of
    detection yet.
+
+## Phase 04
+
+1. **The overview is computed on every request** (no cache). It refreshes every 30 seconds per
+   open browser tab; fine for a lab, measure before large deployments.
+2. **Endpoint, network and incident cards are not on the overview yet.** They are added when
+   those modules exist (Phases 05 and 06).
+3. **"Silent source" means no events for 24 hours.** The threshold is fixed, not per source.
+4. **Mean times are averages of alerts created in the range**, so a few very old alerts can
+   skew them; medians are not computed.

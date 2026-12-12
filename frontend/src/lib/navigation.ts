@@ -30,8 +30,9 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { path: "/overview", label: "Security Overview", icon: LayoutDashboard, phase: "04", ready: false,
-    permission: "events:read",
+  // No page permission: every signed-in user sees it; the API includes only the sections
+  // whose data the user may read.
+  { path: "/overview", label: "Security Overview", icon: LayoutDashboard, phase: "04", ready: true,
     summary: "Event totals, alert severities, endpoint status, trends and system health." },
   { path: "/events", label: "Security Events", icon: Activity, phase: "02", ready: true,
     permission: "events:read",

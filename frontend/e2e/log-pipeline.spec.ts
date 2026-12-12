@@ -37,7 +37,7 @@ test.beforeAll(() => {
 
 test("admin creates a source, ships events and finds them", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("link", { name: /Log Explorer/ }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Log Explorer/ }).click();
   await page.getByRole("tab", { name: "Sources" }).click();
 
   await page.getByRole("button", { name: "Add log source" }).click();
@@ -107,7 +107,7 @@ test("admin creates a source, ships events and finds them", async ({ page }) => 
 
 test("security events overview shows the shipped events", async ({ page }) => {
   await signIn(page);
-  await page.getByRole("link", { name: /Security Events/ }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Security Events/ }).click();
   await expect(page.getByRole("heading", { name: "Security Events" })).toBeVisible();
   await page.getByRole("button", { name: /203\.0\.113\.77/ }).first().click();
   await expect(page.getByRole("button", { name: /source_ip: 203\.0\.113\.77/ })).toBeVisible();

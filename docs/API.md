@@ -80,6 +80,18 @@ Interactive OpenAPI docs: `http://localhost:8000/docs` (disabled when
 An alert is an indicator that needs review, not proof of an attack. Alerts from events labelled
 `synthetic` carry `synthetic: true`.
 
+## Security Overview (Phase 04)
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/dashboard/overview?range=24h\|7d\|30d` | signed in | Summary of events, alerts, rules, collection and system health |
+
+Sections the caller may not read are returned as `null`: `events` needs `events:read`, `alerts`
+needs `alerts:read`, `rules` needs `rules:read`, `collection` needs `sources:read`. `system`
+(database, Elasticsearch, Redis, detection worker heartbeat) is always included. If
+Elasticsearch fails, `events` is `null` and `unavailable` lists `"events"`; other sections are
+still returned.
+
 ## Event search filters
 
 `start`, `end` (ISO 8601), `q` (text, quoted phrases allowed), `dataset`, `category`,

@@ -3,11 +3,11 @@
 **An open-source, modular, Python and Rust based Security Information and Event Management
 (SIEM) and security monitoring platform.**
 
-> Status: **Phase 03 — Detection Engine and Alerts (v0.3.0).** Authentication, MFA, role-based
-> access control, user management, audit logging, log sources, ingestion and normalization of six
-> log types into Elasticsearch, event search, versioned detection rules, a detection worker and
-> alert triage are implemented and tested, with a React UI. The dashboard comes next.
-> Not production ready.
+> Status: **Phase 04 — Security Overview (v0.4.0).** Authentication, MFA, role-based access
+> control, user management, audit logging, log sources, ingestion and normalization of six log
+> types into Elasticsearch, event search, versioned detection rules, a detection worker, alert
+> triage and the Security Overview dashboard are implemented and tested, with a React UI.
+> Endpoint and network monitoring come next. Not production ready.
 > See [Development progress](docs/DEVELOPMENT_PROGRESS.md).
 
 ## What it does (target for v1.0)
@@ -19,7 +19,7 @@ response playbooks, and produces reports and audit evidence.
 
 | # | Module | Status |
 |---|---|---|
-| 01 | Security Dashboard | Planned (Phase 04) |
+| 01 | Security Dashboard | **Implemented** (trends, alert queue health, rule and collection health, system health) |
 | 02 | Log Management | **Implemented** (ingest API, 6 normalizers, Log Explorer, Security Events) |
 | 03 | Threat Detection Engine | **Implemented** (4 rule types, 11 built-in rules, dry-run testing, versions) |
 | 04 | Alert Management | **Implemented** (dedup, triage, suppressions, notifications, escalation) |
@@ -48,9 +48,13 @@ Details: [System architecture](docs/SYSTEM_ARCHITECTURE.md) ·
 
 Python 3.13 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL 16 · Argon2id · JWT ·
 TOTP MFA · React 19 · TypeScript · Vite · Tailwind CSS 4 · TanStack Query · Vitest · Playwright ·
-Docker Compose · GitHub Actions. Planned: Elasticsearch, Redis, Rust agent, Zeek, Suricata.
+Elasticsearch 9 · Redis 8 · Docker Compose · GitHub Actions. Planned: Rust agent, Zeek, Suricata.
 
 ## Screenshots
+
+**Security Overview** (synthetic sample data)
+
+![Security overview](docs/screenshots/security-overview.png)
 
 | Security Events (synthetic sample data) | Log Explorer |
 |---|---|

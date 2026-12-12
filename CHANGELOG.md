@@ -31,6 +31,16 @@ versioning: [SemVer](https://semver.org/).
 - Frontend Dockerfile (nginx, unprivileged, security headers, `/api` proxy) and Compose service.
 - CI jobs for frontend checks and end-to-end tests.
 
+### Added — Phase 04 (Security Overview)
+- `GET /api/v1/dashboard/overview` with event, alert, rule, collection and system-health sections;
+  each section is included only when the caller may read that data.
+- Security Overview page (now the landing page): event and alert trends, change vs previous
+  period, open alerts by severity, top rules, source IPs, users and log types, mean time to
+  acknowledge and resolve, silent sources, failing rules, worker heartbeat; cards link to
+  filtered Log Explorer and Alerts Center views.
+- Alerts Center accepts `?severity=` in the URL.
+- 10 new backend tests (118 total), 2 new unit tests (13), 1 new end-to-end test (10).
+
 ### Added — Phase 03 (Detection Engine and Alerts)
 - Migration 0003: detection rules, rule versions, rule executions, suppressions, alerts, alert
   history and notifications.

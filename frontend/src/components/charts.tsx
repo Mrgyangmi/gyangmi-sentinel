@@ -7,9 +7,15 @@ import { useState } from "react";
 export function Histogram({
   buckets,
   interval,
+  unit = "events",
+  detail,
 }: {
   buckets: { timestamp: string; count: number }[];
   interval: string;
+  /** Plural noun for the measure, used in the tooltip and accessible labels. */
+  unit?: string;
+  /** Extra tooltip lines for a bucket (for example a breakdown by severity). */
+  detail?: (index: number) => string[];
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...buckets.map((b) => b.count));
@@ -23,7 +29,7 @@ export function Histogram({
 
   return (
     <figure className="relative">
-      <div className="flex h-40 items-end gap-[2px]" role="img" aria-label={`Events per ${interval}`}
+      <div className="flex h-40 items-end gap-[2px]" role="img" aria-label={`${unit.charAt(0).toUpperCase()}${unit.slice(1)} per ${interval}`}
         onMouseLeave={() => setHover(null)}>
         {buckets.map((b, i) => (
           <div key={b.timestamp} className="flex h-full flex-1 items-end" onMouseEnter={() => setHover(i)}>
@@ -46,10 +52,11 @@ export function Histogram({
           style={{ left: `${((hover + 0.5) / buckets.length) * 100}%` }}
         >
           <div className="text-slate-400">{fmt(buckets[hover].timestamp)}</div>
-          <div className="font-semibold">{buckets[hover].count.toLocaleString()} events</div>
+          <div className="font-semibold">{buckets[hover].count.toLocaleString()} {unit}</div>
+          {detail?.(hover).map((line) => <div key={line} className="text-slate-300">{line}</div>)}
         </div>
       )}
-      <figcaption className="sr-only">Events per {interval} interval</figcaption>
+      <figcaption className="sr-only">{unit} per {interval} interval</figcaption>
       <details className="mt-2 text-xs text-slate-500">
         <summary className="cursor-pointer">Show as table</summary>
         <table className="mt-1">

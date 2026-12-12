@@ -7,6 +7,7 @@ import { useAuth } from "./lib/auth";
 import { NAV_ITEMS, visibleNavItems } from "./lib/navigation";
 import { LogExplorerPage } from "./pages/LogExplorerPage";
 import { LoginPage } from "./pages/LoginPage";
+import { OverviewPage } from "./pages/OverviewPage";
 import { PlannedPage } from "./pages/PlannedPage";
 import { RulesPage } from "./pages/RulesPage";
 import { SecurityEventsPage } from "./pages/SecurityEventsPage";
@@ -14,6 +15,7 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { UsersPage } from "./pages/UsersPage";
 
 const IMPLEMENTED: Record<string, () => ReactNode> = {
+  "/overview": () => <OverviewPage />,
   "/events": () => <SecurityEventsPage />,
   "/logs": () => <LogExplorerPage />,
   "/rules": () => <RulesPage />,

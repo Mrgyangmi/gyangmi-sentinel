@@ -2,6 +2,23 @@
 
 Only results from commands that were actually executed are recorded here.
 
+## 2026-12-12 — Phase 04 (Security Overview)
+
+| Item | Value |
+|---|---|
+| Backend | `SENTINEL_REQUIRE_ES=1 SENTINEL_REQUIRE_REDIS=1 pytest -W error` → **118 passed** (10 new dashboard tests); `ruff check` clean |
+| Frontend | lint clean, typecheck clean, `npm test` → **13 passed**, build OK (JS 432 kB, 130 kB gzip), `npm audit` → 0 vulnerabilities |
+| E2E vs dev server | **10 passed** (backend + worker in Docker) |
+| E2E vs Docker stack | `E2E_BASE_URL=http://localhost:8080` → **10 passed** |
+| Bug found by E2E | The overview's own "Log Explorer" link made sidebar clicks in tests ambiguous; tests now click inside the sidebar navigation. |
+
+Dashboard tests cover: sign-in required, unknown range rejected, empty organization (all zeros,
+worker "never_run"), real activity (event totals, failures, previous period, top IPs, alert counts
+and trend summing to the total, mean time to acknowledge/resolve, top rules, rule and collection
+health, 7- and 30-day intervals), sections hidden by permission (user with no role sees only
+system health; viewer sees all read sections), tenant isolation, silent sources and failing rules,
+stale worker, Elasticsearch failure not blanking other sections, alert counts by creation time.
+
 ## 2026-12-12 — Phase 03 (Detection Engine and Alerts)
 
 | Item | Value |

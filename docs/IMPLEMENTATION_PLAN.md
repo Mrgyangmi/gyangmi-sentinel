@@ -11,7 +11,7 @@ whose tests have been executed and recorded in `TEST_RESULTS.md`.
 | 01 | Project Foundation | 09 (+ repo, docs, CI) | 10 | Login with MFA, RBAC enforced, users CRUD, audit, migrations, CI green, login + users UI |
 | 02 | Security Data Pipeline | 02 | 15 | Collector (`ship` CLI / Fluent Bit) → ingest API → Elasticsearch with validation, dedup, failures table, log explorer UI — **Done** |
 | 03 | Detection and Alerts | 03, 04 | 20 | Rule engine with versioning and tests; alert lifecycle; email + in-app notifications — **Done** |
-| 04 | Main Dashboard | 01 | 7 | All dashboard widgets from real queries |
+| 04 | Main Dashboard | 01 | 7 | All dashboard widgets from real queries — **Done** |
 | 05 | Infrastructure Monitoring | 06, 05 | 25 | Rust agent enrollment on Linux; Zeek/Suricata ingest from lab PCAP; Windows after Linux tested |
 | 06 | Investigation | 07, 08 | 18 | Incident timeline, notes, evidence; TI feeds with confidence and expiry |
 | 07 | Security Intelligence | 10 | 8 | Official ATT&CK STIX import, mapping, coverage and gap reports |

@@ -299,3 +299,60 @@ export interface AppNotification {
   read_at: string | null;
   created_at: string;
 }
+
+// ---- Phase 04: Security Overview
+
+export interface OverviewEvents {
+  total: number;
+  previous_total: number;
+  failures: number;
+  interval: string;
+  histogram: { timestamp: string; count: number }[];
+  by_dataset: Record<string, number>;
+  top_source_ips: Record<string, number>;
+  top_users: Record<string, number>;
+  recent: SecurityEvent[];
+}
+
+export interface OverviewAlerts {
+  open_by_severity: Record<Severity, number>;
+  by_status: Record<AlertStatus, number>;
+  unassigned_open: number;
+  escalated_open: number;
+  created: number;
+  created_by_severity: Record<Severity, number>;
+  histogram: ({ timestamp: string } & Record<Severity, number>)[];
+  top_rules: { rule_id: string; name: string; count: number }[];
+  mean_seconds_to_acknowledge: number | null;
+  mean_seconds_to_resolve: number | null;
+  oldest_open_at: string | null;
+  recent: { id: string; title: string; severity: Severity; status: AlertStatus; last_seen: string; synthetic: boolean }[];
+}
+
+export interface Overview {
+  range: "24h" | "7d" | "30d";
+  start: string;
+  end: string;
+  interval: string;
+  generated_at: string;
+  events: OverviewEvents | null;
+  alerts: OverviewAlerts | null;
+  rules: {
+    total: number;
+    enabled: number;
+    failing: number;
+    never_run: number;
+    failing_rules: { rule_id: string; name: string; error: string }[];
+  } | null;
+  collection: {
+    sources_total: number;
+    sources_active: number;
+    sources_silent: number;
+    accepted: number;
+    failed: number;
+    failure_records: number;
+    silent_sources: { source_id: string; name: string; source_type: string; last_seen_at: string | null }[];
+  } | null;
+  system: { checks: Record<string, string>; worker_last_run_at: string | null };
+  unavailable: string[];
+}

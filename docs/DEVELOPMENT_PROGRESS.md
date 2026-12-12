@@ -56,25 +56,37 @@ Last updated: 2026-12-12
 | Tests: 108 backend, 11 unit, 9 browser end-to-end | Done (see TEST_RESULTS.md) |
 | Owner tests on Mac | In the consolidated test guide at the end of Phase 09 |
 
+## Phase 04 — Security Overview (done)
+
+| Step | Status |
+|---|---|
+| `GET /api/v1/dashboard/overview?range=24h|7d|30d`: events, alerts, rules, collection, system health | Done |
+| Sections included only when the caller may read their data (checked on the server) | Done |
+| Event trend with change vs previous period; alert trend; open alerts by severity; top rules, IPs, users, log types | Done |
+| Mean time to acknowledge / resolve; oldest open alert; silent sources; failing rules; worker heartbeat | Done |
+| Overview page is the landing page; every card links to the filtered Log Explorer or Alerts Center | Done |
+| Tests: 118 backend, 13 unit, 10 browser end-to-end | Done (see TEST_RESULTS.md) |
+| Endpoint, network and incident cards | Added with Phases 05 and 06 |
+
 ## Module status
 
 | Module | Backend | Frontend | Tests | Docs |
 |---|---|---|---|---|
 | 09 User and Access Management | Done | Done | Done | Done |
 | 02 Log Management (agent collection arrives in Phase 05) | Done | Done | Done | Done |
+| 01 Security Dashboard (endpoint/network/incident cards follow their phases) | Done | Done | Done | Done |
 | 03 Detection Engine | Done | Done | Done | Done |
 | 04 Alert Management | Done | Done | Done | Done |
 | All other modules | Not started | Not started | — | Designed in blueprint |
 
 ## Next implementation task
 
-**Phase 04 — Security Overview dashboard.** Aggregations over events and alerts per organization
-(alert trend, severity mix, top sources, top rules, ingestion health, open-alert age), each card
-linking to the filtered Log Explorer or Alerts Center.
+**Phase 05 — Endpoint and network monitoring.** Rust agent with one-time enrollment tokens and
+per-endpoint credentials (Linux first), heartbeat and inventory, offline detection; Zeek and
+Suricata log ingestion from lab captures; Endpoint Inventory and Network Monitoring pages.
 
 ## Remaining tasks (high level)
 
-- Phase 04 dashboard
 - Phase 05 endpoint (Rust agent) and network (Zeek, Suricata) monitoring
 - Phase 06 incidents and threat intelligence
 - Phase 07 MITRE ATT&CK

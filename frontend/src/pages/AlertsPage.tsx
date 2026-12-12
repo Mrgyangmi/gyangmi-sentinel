@@ -240,7 +240,7 @@ function AlertDrawer({ id, onClose }: { id: string; onClose: () => void }) {
 export function AlertsPage() {
   const [params, setParams] = useSearchParams();
   const [statusId, setStatusId] = useState<(typeof STATUS_FILTERS)[number]["id"]>("open");
-  const [severity, setSeverity] = useState("");
+  const [severity, setSeverity] = useState(() => params.get("severity") ?? "");
   const [assignee, setAssignee] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
