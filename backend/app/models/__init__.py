@@ -38,8 +38,15 @@ from app.models.incidents import (
 from app.models.intel import ThreatFeed, ThreatIndicator
 from app.models.logs import IngestionFailure, LogSource, SecurityEventBatch
 from app.models.organization import Organization
+from app.models.reports import Report, ReportSchedule
+from app.models.response import ResponseExecution, ResponsePlaybook, ResponseStepRun
 
 __all__ = [
+    "Report",
+    "ReportSchedule",
+    "ResponseExecution",
+    "ResponsePlaybook",
+    "ResponseStepRun",
     "AttackTactic",
     "AttackTechnique",
     "AttackVersion",

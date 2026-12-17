@@ -52,10 +52,14 @@ test("admin creates an analyst user", async ({ page }) => {
   await expect(page.getByText("user.create").first()).toBeVisible();
 });
 
-test("planned modules are labelled, not faked", async ({ page }) => {
+test("all modules are implemented; none shows a planned placeholder", async ({ page }) => {
   await signIn(page, ADMIN_EMAIL, ADMIN_PASSWORD);
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Reports/ }).click();
-  await expect(page.getByText("Planned for Phase 08")).toBeVisible();
+  const main = page.getByRole("navigation", { name: "Main" });
+  for (const [link, heading] of [[/Response Workflows/, "Response Workflows"], [/Reports/, "Reports"]] as const) {
+    await main.getByRole("link", { name: link }).click();
+    await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+    await expect(page.getByText(/Planned for Phase/)).toHaveCount(0);
+  }
 });
 
 test("MFA setup shows a locally rendered QR code and the manual key", async ({ page }) => {

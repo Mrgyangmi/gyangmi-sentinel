@@ -209,7 +209,7 @@ ruff check . && ruff format --check .
 pytest -v
 ```
 
-Expected: `189 passed`. Tests write only to `sentinel-test-events-*` indices and Redis database 15,
+Expected: `204 passed`. Tests write only to `sentinel-test-events-*` indices and Redis database 15,
 so they do not touch your lab data. If anything fails, copy the full output into the project chat.
 
 Run the API locally (without Docker):
@@ -237,7 +237,7 @@ brew install node@22                 # one time; skip if `node --version` shows 
 cd frontend
 cp .env.example .env.local           # optional: pre-fills the organization on the login page
 npm install
-npm run lint && npm run typecheck && npm test     # expected: 26 tests passed
+npm run lint && npm run typecheck && npm test     # expected: 32 tests passed
 npm run dev
 ```
 
@@ -249,7 +249,7 @@ admin created with the bootstrap command, and ATT&CK loaded with `attack-import`
 ```bash
 npx playwright install chromium      # one time
 E2E_ORG=gyangmi-lab E2E_ADMIN_EMAIL=admin@example.com E2E_ADMIN_PASSWORD='your-admin-password' \
-  npm run test:e2e                   # expected: 16 passed
+  npm run test:e2e                   # expected: 20 passed
 ```
 
 Sign-in is limited to 10 attempts per minute per IP. If you re-run the E2E tests at once and see

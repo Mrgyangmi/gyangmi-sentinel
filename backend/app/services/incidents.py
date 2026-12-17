@@ -87,7 +87,7 @@ def get_incident(
         stmt = stmt.with_for_update()
     incident = db.scalar(stmt)
     if incident is None:
-        raise not_found("Incident not found")
+        raise not_found("Incident")
     return incident
 
 
@@ -100,7 +100,7 @@ def _org_alerts(db: Session, principal: Principal, alert_ids: list[uuid.UUID]) -
         )
     ).all()
     if len(alerts) != len(set(alert_ids)):
-        raise not_found("One or more alerts were not found")
+        raise not_found("One or more alerts")
     return list(alerts)
 
 
@@ -184,7 +184,7 @@ def unlink_alert(
     incident = get_incident(db, principal, incident_id, lock=True)
     link = db.get(IncidentAlert, (incident.id, alert_id))
     if link is None:
-        raise not_found("The alert is not linked to this incident")
+        raise not_found("Link between this alert and incident")
     alert = db.get(Alert, alert_id)
     db.delete(link)
     title = alert.title if alert else str(alert_id)
@@ -373,7 +373,7 @@ def remove_technique(
     tid = technique_id.strip().upper()
     row = db.get(IncidentTechnique, (incident.id, tid))
     if row is None:
-        raise not_found("Technique is not recorded for this incident")
+        raise not_found("Technique on this incident")
     db.delete(row)
     incident.updated_at = datetime.now(UTC)
     _history(db, incident, "technique", f"ATT&CK {tid} removed", principal.user_id,
@@ -513,7 +513,7 @@ def _evidence(
     incident = get_incident(db, principal, incident_id)
     evidence = db.get(IncidentEvidence, evidence_id)
     if evidence is None or evidence.incident_id != incident.id:
-        raise not_found("Evidence not found")
+        raise not_found("Evidence")
     return incident, evidence
 
 

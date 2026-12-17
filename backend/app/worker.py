@@ -1,5 +1,6 @@
 """Background worker: runs the detection engine on a schedule, marks silent endpoints
-offline and refreshes threat intelligence feeds.
+offline, refreshes threat intelligence feeds, starts alert-triggered response playbooks and
+generates scheduled reports.
 
     python -m app.worker            # run forever
     python -m app.worker --once     # one cycle (useful for tests and cron)
@@ -22,7 +23,7 @@ from sqlalchemy import text
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.db.session import SessionLocal, engine
-from app.services import intel
+from app.services import intel, reports, response
 from app.services.detection.runner import ensure_defaults_seeded, prune_executions, run_cycle
 from app.services.endpoints import mark_offline
 
@@ -57,6 +58,20 @@ def run_once() -> None:
             db.rollback()
             logger.exception("threat feed refresh failed")
         report = run_cycle(db)
+        try:
+            started = response.run_automatic(db)
+            if started:
+                logger.info("started %s automatic response playbook run(s)", started)
+        except Exception:  # noqa: BLE001 - a playbook problem must not stop detection
+            db.rollback()
+            logger.exception("automatic response failed")
+        try:
+            generated = reports.run_due_schedules(db)
+            if generated:
+                logger.info("generated %s scheduled report(s)", generated)
+        except Exception:  # noqa: BLE001
+            db.rollback()
+            logger.exception("scheduled reports failed")
     logger.info(
         "detection cycle: rules=%s failed=%s alerts_created=%s merged=%s mails=%s",
         report.rules_run,

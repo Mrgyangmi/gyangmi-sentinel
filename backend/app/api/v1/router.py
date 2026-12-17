@@ -12,6 +12,8 @@ from app.api.v1.endpoints import (
     intel,
     logs,
     network,
+    reports,
+    response,
     rules,
     users,
 )
@@ -33,3 +35,5 @@ api_router.include_router(network.router)
 api_router.include_router(incidents.router)
 api_router.include_router(intel.router)
 api_router.include_router(attack.router)
+api_router.include_router(response.router)
+api_router.include_router(reports.router)

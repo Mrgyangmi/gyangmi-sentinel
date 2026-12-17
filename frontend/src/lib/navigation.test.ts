@@ -7,10 +7,10 @@ describe("navigation", () => {
     expect(new Set(NAV_ITEMS.map((i) => i.path)).size).toBe(14);
   });
 
-  it("marks only implemented pages (Phases 01-07) as ready", () => {
+  it("marks only implemented pages (Phases 01-08) as ready", () => {
     expect(NAV_ITEMS.filter((i) => i.ready).map((i) => i.path)).toEqual([
       "/overview", "/events", "/logs", "/rules", "/alerts", "/network", "/endpoints", "/incidents",
-      "/threat-intel", "/mitre", "/users", "/settings",
+      "/threat-intel", "/mitre", "/response", "/reports", "/users", "/settings",
     ]);
   });
 

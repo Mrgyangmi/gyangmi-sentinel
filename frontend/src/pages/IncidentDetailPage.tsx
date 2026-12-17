@@ -5,6 +5,7 @@ import type { ChangeEvent, FormEvent } from "react";
 import { Link, useParams } from "react-router";
 import { SEVERITIES, SeverityBadge, StatusBadge } from "../components/alerts";
 import { IncidentTechniquesPanel } from "../components/attack";
+import { TargetResponsePanel } from "../components/response";
 import {
   CLASSIFICATIONS,
   IncidentStatusBadge,
@@ -294,6 +295,12 @@ export function IncidentDetailPage() {
       {can("mitre:read") && (
         <Panel title={`MITRE ATT&CK techniques (${inc.techniques.length})`}>
           <IncidentTechniquesPanel inc={inc} canWrite={canWrite} onChange={(d) => done(d as IncidentDetail)} />
+        </Panel>
+      )}
+
+      {can("response:read") && (
+        <Panel title="Response playbooks">
+          <TargetResponsePanel targetType="incident" targetId={inc.id} />
         </Panel>
       )}
 

@@ -106,8 +106,8 @@ log lines, file-integrity changes and new processes to `/api/v1/agents/events`. 
 them through the same pipeline under the endpoint's own `agent` log source and overwrites
 `host` with the enrolled hostname, so an agent cannot report for another machine. The worker
 marks endpoints offline when heartbeats stop and writes status events that rules can use. The
-agent never executes commands from the server; response actions (Phase 08) are separate and
-require analyst approval.
+agent never executes commands from the server. Response playbooks (Phase 08) do not reach the
+agent either: disruptive work is a manual task that a person performs after approval.
 
 ### Network sensors (Phase 05)
 
@@ -151,6 +151,23 @@ Alert counts per technique use PostgreSQL `jsonb_array_elements_text` over the l
 The same data is exported as an ATT&CK Navigator layer. Techniques found in an investigation
 are recorded on the incident by analysts with a confidence level; mappings alone never mark
 an incident.
+
+### Response workflows and reports (Phase 08)
+
+A playbook is a list of steps. Starting it creates an execution with a snapshot of the steps;
+the response service runs them in order inside the API request (manual runs) or the worker
+(automatic runs on new alerts). A step that needs approval stops the run as
+`awaiting_approval` and notifies approvers; another person with `response:approve` decides,
+and the run continues in that request. A manual task stops the run as `waiting_manual` until a
+person records that the work was done. Actions only change Sentinel data (comment, assign,
+incident, notification) or send an approved webhook (https, public address, no redirects).
+Nothing is executed on endpoints or network devices. Every start, decision, step result,
+cancel and rollback is written to the audit log.
+
+Reports are built from PostgreSQL and Elasticsearch at request time (or by the worker for
+schedules), rendered to CSV or PDF (fpdf2, pure Python), hashed with SHA-256 and stored in the
+`reports` table. Each report type requires the read permissions for the data it contains, in
+addition to `reports:read`.
 
 ## 4. Authentication and authorization flow
 

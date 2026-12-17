@@ -13,3 +13,6 @@ pyjwt==2.15.1
 pyotp==2.12.5
 elasticsearch==9.3.0
 redis==8.2.0
+fpdf2==2.9.0  # PDF reports (pure Python; needs fonttools and pillow)
+fonttools==4.69.1
+pillow==13.0.0

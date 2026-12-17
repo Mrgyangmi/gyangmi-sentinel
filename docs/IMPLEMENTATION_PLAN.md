@@ -15,7 +15,7 @@ whose tests have been executed and recorded in `TEST_RESULTS.md`.
 | 05 | Infrastructure Monitoring | 06, 05 | 25 | Rust agent enrollment on Linux; Zeek/Suricata ingest from lab PCAP; Windows after Linux tested — **Done** (Linux; Windows later) |
 | 06 | Investigation | 07, 08 | 18 | Incident timeline, notes, evidence; TI feeds with confidence and expiry — **Done** |
 | 07 | Security Intelligence | 10 | 8 | Official ATT&CK STIX import, mapping, coverage and gap reports — **Done** |
-| 08 | Response and Reporting | 11, 12 | 18 | Approval-gated playbooks; PDF/CSV reports from real records |
+| 08 | Response and Reporting | 11, 12 | 18 | Approval-gated playbooks; PDF/CSV reports from real records — **Done** |
 | 09 | Final Engineering | all | 12 | Integration, performance, security tests; Docker; CI/CD; docs; v1.0.0 tag |
 
 Total ≈ 133 working days (≈ 6–7 months at the stated pace). This is an estimate, not a promise.
@@ -72,6 +72,15 @@ Split into small, reviewable steps.
 4. Zeek and Suricata JSON normalizers; network overview API; six new built-in rules.
 5. Rust agent (Linux first): log tailing, file integrity, processes, disk queue, systemd unit.
 6. UI: Endpoint Inventory, Network Monitoring, overview cards. Windows agent support is deferred.
+
+## Phase 08 — Response and Reports (done)
+
+1. Migration 0007: playbooks, executions, step runs, reports, report schedules.
+2. Response engine: six actions, approval gates, separation of duties, manual tasks, rollback,
+   automatic trigger on new alerts in the worker; no destructive actions.
+3. Reports: 11 types, CSV and PDF with SHA-256, per-type permissions, schedules in the worker,
+   compliance evidence labelled as not a certification.
+4. UI: Response Workflows, Run playbook on alerts and incidents, Reports; overview card.
 
 ## Working rhythm (per day)
 

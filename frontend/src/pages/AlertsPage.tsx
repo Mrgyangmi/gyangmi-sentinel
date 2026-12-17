@@ -6,6 +6,7 @@ import { Link, useSearchParams } from "react-router";
 import { RESOLUTIONS, SEVERITIES, SeverityBadge, StatusBadge } from "../components/alerts";
 import { OutcomeBadge } from "../components/events";
 import { TechniqueList } from "../components/attack";
+import { TargetResponsePanel } from "../components/response";
 import { Badge, Button, EmptyState, ErrorState, Field, PageHeader, Spinner, inputClass } from "../components/ui";
 import { apiRequest } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -265,6 +266,13 @@ function AlertDrawer({ id, onClose }: { id: string; onClose: () => void }) {
             )}
 
             <IncidentLinks alert={a} />
+
+            {can("response:read") && (
+              <section>
+                <h3 className="mb-2 font-medium text-slate-200">Response</h3>
+                <TargetResponsePanel targetType="alert" targetId={a.id} />
+              </section>
+            )}
 
             <section>
               <h3 className="mb-2 font-medium text-slate-200">Evidence ({a.evidence_event_ids.length} stored)</h3>

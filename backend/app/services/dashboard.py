@@ -31,6 +31,7 @@ from app.services import events as event_service
 from app.services import incidents as incident_service
 from app.services import intel as intel_service
 from app.services import network as network_service
+from app.services import response as response_service
 from app.services.alerts import alert_stats
 from app.services.events import EventFilters
 from app.services.principal import Principal
@@ -294,6 +295,7 @@ def overview(
         "incidents": None,
         "intel": None,
         "mitre": None,
+        "response": None,
         "system": system_section(db, principal, now),
         "unavailable": [],
     }
@@ -337,4 +339,6 @@ def overview(
         }
     if principal.has("mitre:read") and principal.has("rules:read"):
         result["mitre"] = attack_service.dashboard(db, principal)
+    if principal.has("response:read"):
+        result["response"] = response_service.waiting_counts(db, principal.organization_id)
     return result

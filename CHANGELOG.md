@@ -5,6 +5,27 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Phase 08 (Response and Reports)
+
+- Response Workflows: playbooks with notify, comment, assign, create-incident, webhook and
+  manual-task steps; manual or automatic (new alerts by minimum severity and rule).
+- Approval gates with separation of duties: webhooks always need approval, disruptive manual
+  tasks by default, any step on request; nobody can approve their own run.
+- Sentinel performs no destructive actions itself. Isolation, blocking and account changes are
+  manual tasks that a person completes in the right tool and records in Sentinel.
+- Execution log per step, cancel, and rollback of reversible steps (assignments).
+- "Run playbook" from the alert drawer and the incident page; overview card for pending work.
+- Reports: 11 report types as PDF or CSV with a SHA-256 per file, permission checks per type,
+  audited generation and download; daily, weekly and monthly schedules run by the worker.
+- Compliance evidence report mapped to ISO/IEC 27001:2022 Annex A for orientation, labelled
+  as evidence and not a certification.
+- New Python dependencies: `fpdf2`, `fonttools`, `pillow` (PDF rendering, pure Python).
+
+### Changed — Phase 08
+
+- "Not found" error messages use one wording across services.
+- All 14 navigation modules are implemented; the "planned" placeholder is no longer shown.
+
 ### Added — Phase 07 (MITRE ATT&CK)
 
 - `python -m app.cli attack-import` loads the official Enterprise ATT&CK STIX 2.1 data from

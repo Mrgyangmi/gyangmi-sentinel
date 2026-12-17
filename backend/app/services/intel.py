@@ -291,7 +291,7 @@ def list_indicators(
 def get_indicator(db: Session, principal: Principal, indicator_id: uuid.UUID) -> ThreatIndicator:
     ind = db.get(ThreatIndicator, indicator_id)
     if ind is None or ind.organization_id != principal.organization_id:
-        raise not_found("Indicator not found")
+        raise not_found("Indicator")
     return ind
 
 
@@ -533,7 +533,7 @@ def refresh_due_feeds(db: Session, now: datetime | None = None) -> int:
 def get_feed(db: Session, principal: Principal, feed_id: uuid.UUID) -> ThreatFeed:
     feed = db.get(ThreatFeed, feed_id)
     if feed is None or feed.organization_id != principal.organization_id:
-        raise not_found("Feed not found")
+        raise not_found("Feed")
     return feed
 
 

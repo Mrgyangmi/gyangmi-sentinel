@@ -138,6 +138,11 @@ class MitreSection(BaseModel):
     top_alert_techniques: list[MitreTopTechnique]
 
 
+class ResponseSection(BaseModel):
+    awaiting_approval: int
+    waiting_manual: int
+
+
 class Overview(BaseModel):
     range: Literal["24h", "7d", "30d"]
     start: datetime
@@ -153,5 +158,6 @@ class Overview(BaseModel):
     incidents: IncidentsSection | None = None
     intel: IntelSection | None = None
     mitre: MitreSection | None = None
+    response: ResponseSection | None = None
     system: SystemSection
     unavailable: list[str]

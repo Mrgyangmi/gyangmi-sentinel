@@ -2,6 +2,20 @@
 
 Only results from commands that were actually executed are recorded here.
 
+## 2026-12-17 — Phase 08 (Response and Reports)
+
+| Item | Value |
+|---|---|
+| Backend | `SENTINEL_REQUIRE_ES=1 SENTINEL_REQUIRE_REDIS=1 pytest -W error` → **204 passed** (15 new response and report tests, including every report type as PDF and CSV); `ruff check` and `ruff format --check` clean |
+| Dependencies | Added `fpdf2==2.9.0`, `fonttools==4.69.1`, `pillow==13.0.0`; `pip-audit -r requirements.txt` → no known vulnerabilities |
+| Migration 0007 | upgrade → downgrade to 0006 → upgrade, `alembic check` → no changes; applied to the Docker database on backend start |
+| Response tests | step validation; approval rules; permissions; manual run with rollback; approve, reject, cancel; requester cannot approve own run (403); manual task completion; webhook to a local test server (approval required, HTTP 500 fails the run, `continue_on_error`, masked URL round trip keeps the token); automatic trigger runs once per alert; tenant isolation |
+| Report tests | catalogue and per-type permissions; all 11 types generate as PDF and CSV (MITRE fails clearly when ATT&CK is not loaded); content checks; period validation; CSV formula neutralization; schedules; tenant isolation |
+| Frontend | lint clean, typecheck (`tsc -b`) clean, `npm test` → **32 passed**, build OK (first download 385 kB JS, 120 kB gzip; Response and Reports pages load on demand) |
+| Browser end-to-end | `npx playwright test` → **20 passed** against the dev server and **20 passed** against the Docker stack (http://localhost:8080). New: analyst requests a playbook run on an incident and cannot approve it; admin approves, records the manual task, run completes; reports generated as CSV and PDF and downloaded |
+| Docker | backend image rebuilt with the new dependencies; worker runs detection, automatic playbooks and report schedules without errors; a compliance PDF generated through the API was inspected visually |
+| Mac | Not yet run on the owner's Mac (consolidated guide at the end of Phase 09) |
+
 ## 2026-12-12 — Phase 07 (MITRE ATT&CK)
 
 | Item | Value |

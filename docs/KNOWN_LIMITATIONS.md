@@ -158,3 +158,38 @@ Honest list of what is not done or not yet hardened. Updated every phase.
 8. **ATT&CK is © The MITRE Corporation** and is used under the ATT&CK Terms of Use; ATT&CK® is
    a registered trademark of MITRE. The test fixture contains a small, shortened subset of the
    official data for automated tests only.
+
+## Phase 08
+
+1. **No destructive or disruptive actions are automated.** Sentinel does not isolate hosts,
+   block addresses, disable accounts or reset credentials. Those are manual tasks: a person
+   approves them, another person performs them in the right tool (EDR console, firewall,
+   identity provider) and records what was done. Sentinel cannot verify that the work happened.
+2. **Separation of duties needs two people.** The person who starts a run cannot approve its
+   steps. A one-person lab therefore needs a second account with the `response:approve`
+   permission (for example a second administrator) to approve webhooks and disruptive tasks.
+3. **Rollback covers Sentinel changes only.** Only assignments are reversible. Comments,
+   notifications, incidents and webhooks are not undone (comments and notes are immutable by
+   design, and a webhook cannot be recalled). Manual tasks must be reversed by hand.
+4. **Webhooks:** https only (unless the lab-only `SENTINEL_INTEL_FEED_ALLOW_INSECURE` setting is
+   on), public addresses only, no redirects, 10 second timeout, one attempt, no retries. The
+   address check happens before the request; a DNS answer that changes between check and
+   connection (DNS rebinding) is not fully prevented. Payloads are JSON summaries; there is no
+   request signing yet. Query strings (which may contain tokens) are stored in the database in
+   clear text and masked only in API responses.
+5. **Automatic playbooks** look at alerts from the last 24 hours (and never at alerts older
+   than the playbook), at most 50 runs per worker cycle, and start once per alert. Suppressed
+   alerts are skipped.
+6. **Reports list at most 5,000 rows per section**; the file says when a list was cut. Reports
+   are stored in PostgreSQL and kept until someone deletes them (no automatic retention yet).
+   Periods are at most 366 days.
+7. **PDF fonts are Latin-1 only.** Characters outside Latin-1 (for example Devanagari) are
+   replaced with close equivalents or `?` in PDFs. CSV files keep the full text (UTF-8).
+8. **CSV formula protection:** cells that start with `=`, `+`, `-`, `@`, tab or carriage return
+   get a leading `'` so spreadsheet programs do not run them as formulas.
+9. **Compliance evidence is orientation, not certification.** The compliance report points
+   Sentinel data to ISO/IEC 27001:2022 Annex A topics. It does not state that any control is met
+   and is not an audit result or a certification. Your organization decides which controls
+   apply.
+10. **Schedules run in UTC** (daily at midnight, weekly on Monday, monthly on the 1st) for the
+    previous full period. Reports are not e-mailed; they appear in the Reports list.

@@ -213,16 +213,22 @@ version. Importing a new release replaces the previous release's tactic and tech
 keeps its `attack_versions` row for history. The migration's data step maps existing built-in
 rules (verified on the Docker database: 18 mappings for 13 rules).
 
-## 4. Planned tables (later phases)
+## 3g. Phase 08 tables (implemented, migration 0007)
 
-| Table | Phase | Key columns |
+| Table | Columns | Rules |
 |---|---|---|
-| response_playbooks | 08 | org, name, trigger, steps jsonb, requires_approval, is_enabled |
-| response_approvals | 08 | org, playbook_id, target, requested_by, approved_by, decision, decided_at, reason |
-| response_executions | 08 | approval_id, step, status, started/finished, output (redacted), error, rollback_of |
-| tickets | 08 | org, incident_id, external_ref, status |
-| report_jobs | 08 | org, type, period_start, period_end, format (pdf/csv), status, file_uri, sha256, requested_by |
-| compliance_evidence | 08 | org, control_ref, description, evidence_uri, collected_at, note ("evidence, not certification") |
+| response_playbooks | organization_id, name, description, trigger (manual/alert), trigger_min_severity, trigger_rule_id (SET NULL), steps (JSONB), is_enabled, version, created_by, timestamps | name unique per org; steps validated by the service (1–20, six actions); version bumps on every change |
+| response_executions | organization_id, playbook_id (SET NULL), playbook_name, playbook_version, target_type (alert/incident), target_id, target_label, mode (manual/automatic), status, reason, requested_by, created_at, finished_at | statuses: running, awaiting_approval, waiting_manual, completed, failed, rejected, cancelled, rolled_back; partial unique index (playbook_id, target_id) WHERE mode = 'automatic' so a trigger runs once per alert |
+| response_step_runs | execution_id (cascade), position, action, name, params (snapshot), requires_approval, continue_on_error, status, decided_by, decided_at, decision_reason, completed_by, output (JSONB), rollback (JSONB), error, started_at, finished_at | unique (execution_id, position); the steps are a snapshot, so later playbook edits do not change a run |
+| reports | organization_id, report_type, title, format (pdf/csv), period_start, period_end, status (completed/failed), error, size, sha256, row_count, content (bytea, loaded only for download), requested_by, schedule_id (SET NULL), created_at | a failed report is kept with its error |
+| report_schedules | organization_id, name, report_type, format, frequency (daily/weekly/monthly), is_enabled, next_run_at, last_run_at, last_error, created_by, timestamps | name unique per org |
+
+The planned `response_approvals` table became the decision columns on `response_step_runs`
+(an approval belongs to one step). The planned `tickets` table was not needed: tickets are
+created through an approved webhook step whose response is kept in the step output. Report
+files are stored in `reports.content` instead of a file URI. The planned `compliance_evidence`
+table was not needed: the compliance report is built from live data each time it is generated
+and labelled as evidence, not certification.
 
 ## 5. Elasticsearch event schema (implemented in Phase 02)
 

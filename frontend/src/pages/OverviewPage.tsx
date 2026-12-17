@@ -263,6 +263,15 @@ export function OverviewPage() {
             </Panel>
           )}
 
+          {data.response && (
+            <Panel title="Response workflows" action={<Link className="text-xs text-sky-400 hover:text-sky-300" to="/response">Response Workflows</Link>}>
+              <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
+                <div><dt className="text-xs text-slate-500">Steps awaiting approval</dt><dd className={`text-2xl font-semibold ${data.response.awaiting_approval ? "text-amber-300" : "text-slate-200"}`}>{data.response.awaiting_approval}</dd></div>
+                <div><dt className="text-xs text-slate-500">Manual tasks open</dt><dd className={`text-2xl font-semibold ${data.response.waiting_manual ? "text-amber-300" : "text-slate-200"}`}>{data.response.waiting_manual}</dd></div>
+              </dl>
+            </Panel>
+          )}
+
           {(data.incidents || data.intel) && (
             <div className="grid gap-4 lg:grid-cols-2">
               {data.incidents && (

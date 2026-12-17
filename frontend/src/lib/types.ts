@@ -363,6 +363,7 @@ export interface Overview {
   intel?: { active: number; with_hits: number; unverified: number; feeds: number; feeds_failing: number } | null;
   mitre?: { loaded: boolean; version: string | null; techniques_covered: number; techniques_total: number;
             top_alert_techniques: { id: string; name: string | null; alerts: number }[] } | null;
+  response?: { awaiting_approval: number; waiting_manual: number } | null;
   unavailable: string[];
 }
 
@@ -696,4 +697,131 @@ export interface CoverageGap {
   tactic: string;
   subtechniques: number;
   rules_disabled: number;
+}
+
+// ------------------------------------------------------------------ Phase 08: response
+
+export type StepAction = "notify" | "add_comment" | "assign" | "create_incident" | "webhook" | "manual_task";
+
+export interface StepDef {
+  action: StepAction;
+  name: string;
+  params: Record<string, unknown>;
+  continue_on_error?: boolean;
+  require_approval?: boolean;
+  /** Computed by the server: true when the step will pause for approval. */
+  requires_approval?: boolean;
+}
+
+export interface Playbook {
+  id: string;
+  name: string;
+  description: string;
+  trigger: "manual" | "alert";
+  trigger_min_severity: Severity | null;
+  trigger_rule_id: string | null;
+  steps: StepDef[];
+  is_enabled: boolean;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ActionInfo {
+  action: StepAction;
+  label: string;
+  description: string;
+  requires_approval: string;
+  reversible: boolean;
+  params: Record<string, string>;
+}
+
+export type ExecutionStatus =
+  | "running" | "awaiting_approval" | "waiting_manual" | "completed" | "failed" | "rejected" | "cancelled" | "rolled_back";
+
+export type StepStatus =
+  | "pending" | "awaiting_approval" | "manual_pending" | "succeeded" | "failed" | "skipped" | "rejected" | "rolled_back";
+
+export interface Execution {
+  id: string;
+  playbook_id: string | null;
+  playbook_name: string;
+  playbook_version: number;
+  target_type: "alert" | "incident";
+  target_id: string;
+  target_label: string;
+  mode: "manual" | "automatic";
+  status: ExecutionStatus;
+  reason: string;
+  requested_by: string | null;
+  requested_by_name: string | null;
+  created_at: string;
+  finished_at: string | null;
+  waiting_step: string | null;
+}
+
+export interface StepRun {
+  id: string;
+  position: number;
+  action: StepAction;
+  name: string;
+  params: Record<string, unknown>;
+  requires_approval: boolean;
+  continue_on_error: boolean;
+  status: StepStatus;
+  decided_by_name: string | null;
+  decided_at: string | null;
+  decision_reason: string;
+  completed_by_name: string | null;
+  output: Record<string, unknown>;
+  reversible: boolean;
+  error: string | null;
+  started_at: string | null;
+  finished_at: string | null;
+}
+
+export interface ExecutionDetail extends Execution {
+  steps: StepRun[];
+  can_approve: boolean;
+}
+
+// ------------------------------------------------------------------ Phase 08: reports
+
+export interface ReportType {
+  type: string;
+  label: string;
+  description: string;
+  uses_period: boolean;
+  permissions: string[];
+  allowed: boolean;
+}
+
+export interface Report {
+  id: string;
+  report_type: string;
+  title: string;
+  format: "pdf" | "csv";
+  period_start: string;
+  period_end: string;
+  status: "completed" | "failed";
+  error: string | null;
+  size: number;
+  sha256: string;
+  row_count: number;
+  requested_by: string | null;
+  schedule_id: string | null;
+  created_at: string;
+}
+
+export interface ReportSchedule {
+  id: string;
+  name: string;
+  report_type: string;
+  format: "pdf" | "csv";
+  frequency: "daily" | "weekly" | "monthly";
+  is_enabled: boolean;
+  next_run_at: string;
+  last_run_at: string | null;
+  last_error: string | null;
+  created_at: string;
 }

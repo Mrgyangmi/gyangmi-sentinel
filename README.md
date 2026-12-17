@@ -3,15 +3,15 @@
 **An open-source, modular, Python and Rust based Security Information and Event Management
 (SIEM) and security monitoring platform.**
 
-> Status: **Phase 07 — MITRE ATT&CK (v0.7.0).** Authentication, MFA,
+> Status: **Phase 08 — Response and Reports (v0.8.0).** Authentication, MFA,
 > role-based access control, user management, audit logging, log ingestion and normalization
 > (eight log types including Zeek and Suricata) into Elasticsearch, event search, versioned
 > detection rules, a detection worker, alert triage, the Security Overview, a Rust endpoint agent
 > with Endpoint Inventory, Network Monitoring, the Incident Center (hashed evidence with chain
-> of custody), Threat Intelligence (indicators, feeds, matching) and MITRE ATT&CK coverage
-> (official STIX data, rule and incident mappings, gaps, Navigator export) are implemented and
-> tested, with a React UI. Response workflows and reports come next. Not production ready.
-> See [Development progress](docs/DEVELOPMENT_PROGRESS.md).
+> of custody), Threat Intelligence, MITRE ATT&CK coverage, response playbooks with approval
+> gates and separation of duties, and PDF/CSV reports (including compliance evidence, which is
+> not a certification) are implemented and tested, with a React UI. Final engineering for v1.0
+> comes next. Not production ready. See [Development progress](docs/DEVELOPMENT_PROGRESS.md).
 
 ## What it does (target for v1.0)
 
@@ -32,8 +32,8 @@ response playbooks, and produces reports and audit evidence.
 | 08 | Threat Intelligence | Implemented (Phase 06) |
 | 09 | User and Access Management | **Implemented** (API + UI) |
 | 10 | MITRE ATT&CK Mapping | Implemented (Phase 07) |
-| 11 | Automated Response | Planned (Phase 08) |
-| 12 | Reports and Compliance | Planned (Phase 08) |
+| 11 | Automated Response | Implemented (Phase 08) |
+| 12 | Reports and Compliance | Implemented (Phase 08) |
 
 ## Architecture
 
@@ -51,7 +51,7 @@ Details: [System architecture](docs/SYSTEM_ARCHITECTURE.md) ·
 
 Python 3.13 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL 16 · Argon2id · JWT ·
 TOTP MFA · React 19 · TypeScript · Vite · Tailwind CSS 4 · TanStack Query · Vitest · Playwright ·
-Elasticsearch 9 · Redis 8 · Docker Compose · GitHub Actions. Planned: Rust agent, Zeek, Suricata.
+Elasticsearch 9 · Redis 8 · Docker Compose · GitHub Actions. Rust agent; Zeek and Suricata integration.
 
 ## Screenshots
 
@@ -75,6 +75,8 @@ Elasticsearch 9 · Redis 8 · Docker Compose · GitHub Actions. Planned: Rust ag
 | **Detection gaps** | **Techniques recorded on an incident** |
 | ![Detection gaps](docs/screenshots/mitre-gaps.png) | ![Incident techniques](docs/screenshots/incident-attack.png) |
 | **Login** | **User management** |
+| ![Response runs](docs/screenshots/response-runs.png) | ![Playbook run with approval](docs/screenshots/response-run-details.png) |
+| ![Playbook editor](docs/screenshots/response-playbook-editor.png) | ![Reports](docs/screenshots/reports.png) |
 | ![Login](docs/screenshots/login.png) | ![User management](docs/screenshots/user-management.png) |
 
 ## Quick start (Docker)

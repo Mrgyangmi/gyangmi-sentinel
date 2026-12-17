@@ -189,6 +189,41 @@ Until ATT&CK is loaded, framework endpoints return 400 `attack_not_loaded` with 
 command. The framework is loaded with the CLI, not the API:
 `python -m app.cli attack-import [--version 20.1 | --file enterprise-attack.json | --file -]`.
 
+## Response workflows (Phase 08)
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/response/actions` | response:read | Action catalogue: what each action does, approval rule, whether it can be rolled back, parameters |
+| GET | `/api/v1/response/playbooks` | response:read | Playbooks (webhook URLs shown without their query string) |
+| POST | `/api/v1/response/playbooks` | response:read + response:approve | `{name, description, trigger: manual|alert, trigger_min_severity, trigger_rule_id, steps[1..20], is_enabled}`. Each step: `{action, name, params, continue_on_error, require_approval}`. Invalid steps return 400 `invalid_step`. Audited |
+| GET/PATCH/DELETE | `/api/v1/response/playbooks/{id}` | read / + response:approve | Update bumps `version`; a masked webhook URL sent back unchanged keeps the stored URL. A playbook with unfinished runs cannot be deleted (409) |
+| GET | `/api/v1/response/stats` | response:read | `{awaiting_approval, waiting_manual}` |
+| GET | `/api/v1/response/executions` | response:read | Paged; `status` (repeatable), `target_id` |
+| POST | `/api/v1/response/executions` | response:request + alerts:write or incidents:write | `{playbook_id, target_type: alert|incident, target_id, reason}` → run detail |
+| GET | `/api/v1/response/executions/{id}` | response:read | Run with steps, decisions, outputs and `can_approve` |
+| POST | `/api/v1/response/executions/{id}/approve` · `/reject` | response:approve | `{reason}` (3+ characters). The requester cannot decide on their own run (403) |
+| POST | `/api/v1/response/executions/{id}/steps/{position}/complete` | response:request | `{note}` records that a person did a manual task |
+| POST | `/api/v1/response/executions/{id}/cancel` · `/rollback` | response:request | `{reason}`; rollback reverts reversible steps (assignments) of a finished run |
+
+Actions: `notify`, `add_comment`, `assign`, `create_incident`, `webhook`, `manual_task`.
+Sentinel never performs disruptive actions itself; they are manual tasks.
+
+## Reports (Phase 08)
+
+| Method | Path | Permission | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/reports/types` | reports:read | Report types with the permissions each needs and `allowed` for the caller |
+| GET | `/api/v1/reports` | reports:read | Paged list (only types the caller may read) |
+| POST | `/api/v1/reports` | reports:read + reports:write + the type's permissions | `{report_type, format: pdf|csv, period_start, period_end}` (default: last 7 days; at most 366 days; times need a time zone) |
+| GET | `/api/v1/reports/{id}` · `/download` | reports:read + the type's permissions | Metadata; the download sends the file with `X-Report-SHA256`. Downloads are audited |
+| DELETE | `/api/v1/reports/{id}` | reports:write | Delete a report (audited) |
+| GET/POST | `/api/v1/reports/schedules` | reports:read / reports:write | `{name, report_type, format, frequency: daily|weekly|monthly, is_enabled}` |
+| PATCH/DELETE | `/api/v1/reports/schedules/{id}` | reports:write | Change or remove a schedule |
+
+Report types: `security_summary`, `alerts`, `incidents`, `user_activity`, `audit`, `endpoints`,
+`threat_intel`, `mitre`, `retention`, `response`, `compliance`. The Security Overview includes a
+`response` section for callers with `response:read`.
+
 ## Event search filters
 
 `start`, `end` (ISO 8601), `q` (text, quoted phrases allowed), `dataset`, `category`,

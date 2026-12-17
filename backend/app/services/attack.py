@@ -360,7 +360,7 @@ def get_technique(db: Session, version: AttackVersion, external_id: str) -> Atta
         )
     )
     if technique is None:
-        raise not_found("Technique not found")
+        raise not_found("Technique")
     return technique
 
 
@@ -437,7 +437,7 @@ def set_rule_techniques(
 ) -> list[str]:
     rule = db.get(DetectionRule, rule_id)
     if rule is None or rule.organization_id != principal.organization_id:
-        raise not_found("Rule not found")
+        raise not_found("Rule")
     wanted = validate_ids(db, ids)
     before = rule_techniques(db, [rule.id])[rule.id]
     db.execute(
