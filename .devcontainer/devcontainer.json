@@ -1,0 +1,33 @@
+{
+  // Runs the whole Gyangmi Sentinel lab stack inside GitHub Codespaces.
+  // Docker runs inside the codespace (docker-in-docker), so nothing is needed on your own computer.
+  "name": "Gyangmi Sentinel (lab demo)",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "moby": true,
+      "dockerDashComposeVersion": "v2"
+    }
+  },
+  // Elasticsearch, PostgreSQL and three app containers need about 6 GB of RAM.
+  // The 2-core codespace has 8 GB; bigger machines also work.
+  "hostRequirements": {
+    "cpus": 2,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+  "forwardPorts": [8080, 8000],
+  "portsAttributes": {
+    "8080": { "label": "Sentinel web UI", "onAutoForward": "openBrowser" },
+    "8000": { "label": "Sentinel API", "onAutoForward": "silent" }
+  },
+  // First start: create .env, build and start the stack, load MITRE ATT&CK, create the demo admin.
+  "postCreateCommand": "bash .devcontainer/post-create.sh",
+  // Every later start (after Stop / Resume): bring the stack back up.
+  "postStartCommand": "bash .devcontainer/post-start.sh",
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["docs/CODESPACES_DEMO_NE.md"]
+    }
+  }
+}
