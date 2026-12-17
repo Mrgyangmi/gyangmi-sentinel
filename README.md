@@ -95,6 +95,15 @@ docker compose exec backend python -m app.cli bootstrap \
 Open the app at <http://localhost:8080> and the API docs at <http://localhost:8000/docs>. Full beginner guide:
 [Getting started](docs/GETTING_STARTED.md).
 
+## Try it in GitHub Codespaces
+
+Run the full lab stack in your browser, no local Docker needed: **Code → Codespaces → New with
+options…**, pick the 2-core (8 GB) machine, then open forwarded port 8080. The setup creates a lab
+`.env`, loads MITRE ATT&CK and a demo admin (organization `demo`,
+`admin@demo.gyangmi.example.com` / `Demo!Sentinel-2026`, lab use only). Step-by-step guide in
+romanized Nepali: [docs/CODESPACES_DEMO_NE.md](docs/CODESPACES_DEMO_NE.md). Stop the codespace when
+you are done to save free hours.
+
 ## Local development and tests
 
 ```bash
