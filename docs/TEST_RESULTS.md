@@ -2,6 +2,22 @@
 
 Only results from commands that were actually executed are recorded here.
 
+## 2026-12-17 — Phase 09 (Final engineering, v1.0.0)
+
+| Item | Value |
+|---|---|
+| Backend | `SENTINEL_REQUIRE_ES=1 SENTINEL_REQUIRE_REDIS=1 pytest -W error` → **206 passed** (new: production start-up checks, `ship` URL scheme); `ruff check`, `ruff format --check` clean |
+| Static analysis | `bandit -q -r app -ll` → no medium or high findings (two `urlopen` calls reviewed and marked `# nosec B310`; one low finding: a public token prefix) |
+| Dependencies | `pip-audit -r requirements.txt`, `npm audit` (all and `--omit=dev`) and `cargo audit` (175 crates, RustSec database) → no known vulnerabilities |
+| Secret scan | Git history (`git log -p --all`) checked for private keys, AWS keys, GitHub and Slack tokens → none; no `.env`, key or certificate files tracked |
+| Containers | backend image runs as `sentinel`, frontend as uid 101; all ports bound to 127.0.0.1; read-only root filesystems; frontend headers include CSP and Permissions-Policy (checked with `curl -I`) |
+| Agent | `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` → **18 passed**; `gyangmi-agent --version` → 1.0.0 |
+| Frontend | lint, typecheck (`tsc -b`) clean, `npm test` → **32 passed**, build OK (385 kB JS, 120 kB gzip) |
+| Browser end-to-end (Docker) | rehearsal of the Mac guide: new organization `e2e-lab` created with `bootstrap`, then `E2E_BASE_URL=http://localhost:8080 E2E_ORG=e2e-lab ... npx playwright test` → **20 passed** |
+| Benchmark (sandbox, 4 CPU, 15 GB RAM, Docker stack, ES heap 1 GB) | `scripts/benchmark.py --events 20000` (one source, 1,000-event batches sent one after another): before the change 500 events/s; after 968–972 events/s. Search of 20,000 events: median 17–22 ms, slowest 23–34 ms. A lab number for this machine only |
+| CI workflow | new jobs and steps (bandit, cargo audit, non-root check, secret scan) were run locally with the same commands; the workflow has not run on GitHub yet (repository not published) |
+| Mac | Pending: the owner runs docs/MAC_TEST_GUIDE_NE.md |
+
 ## 2026-12-17 — Phase 08 (Response and Reports)
 
 | Item | Value |

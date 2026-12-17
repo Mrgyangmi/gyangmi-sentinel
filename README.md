@@ -3,17 +3,16 @@
 **An open-source, modular, Python and Rust based Security Information and Event Management
 (SIEM) and security monitoring platform.**
 
-> Status: **Phase 08 — Response and Reports (v0.8.0).** Authentication, MFA,
-> role-based access control, user management, audit logging, log ingestion and normalization
-> (eight log types including Zeek and Suricata) into Elasticsearch, event search, versioned
-> detection rules, a detection worker, alert triage, the Security Overview, a Rust endpoint agent
-> with Endpoint Inventory, Network Monitoring, the Incident Center (hashed evidence with chain
-> of custody), Threat Intelligence, MITRE ATT&CK coverage, response playbooks with approval
-> gates and separation of duties, and PDF/CSV reports (including compliance evidence, which is
-> not a certification) are implemented and tested, with a React UI. Final engineering for v1.0
-> comes next. Not production ready. See [Development progress](docs/DEVELOPMENT_PROGRESS.md).
+> Status: **v1.0.0 — feature complete (all 12 modules).** Authentication with MFA and
+> role-based access control, log ingestion and normalization (eight log types including Zeek and
+> Suricata), event search, versioned detection rules, alert triage, the Security Overview, a Rust
+> endpoint agent, network monitoring, incidents with hashed evidence, threat intelligence, MITRE
+> ATT&CK coverage, approval-gated response playbooks, and PDF/CSV reports. Tested in a lab;
+> **not validated in production** (no independent security assessment or load test yet). See
+> [Release notes](docs/RELEASE_NOTES_v1.0.0.md), [Deployment guide](docs/DEPLOYMENT.md) and
+> [Known limitations](docs/KNOWN_LIMITATIONS.md).
 
-## What it does (target for v1.0)
+## What it does
 
 Collects security logs from systems you own or are authorized to monitor, normalizes them
 into one schema, detects suspicious activity with versioned rules, raises and manages alerts
@@ -24,7 +23,7 @@ response playbooks, and produces reports and audit evidence.
 |---|---|---|
 | 01 | Security Dashboard | **Implemented** (trends, alert queue health, rule and collection health, system health) |
 | 02 | Log Management | **Implemented** (ingest API, 8 log types, agent collection, Log Explorer, Security Events) |
-| 03 | Threat Detection Engine | **Implemented** (4 rule types, 17 built-in rules, dry-run testing, versions) |
+| 03 | Threat Detection Engine | **Implemented** (5 rule types, 18 built-in rules, dry-run testing, versions) |
 | 04 | Alert Management | **Implemented** (dedup, triage, suppressions, notifications, escalation) |
 | 05 | Network Monitoring (Zeek, Suricata) | **Implemented** (Zeek and Suricata JSON, traffic, DNS, TLS, IDS views, network rules) |
 | 06 | Endpoint Monitoring (Rust agent) | **Implemented** (enrollment, inventory, health, logs, file integrity, processes, revoke) |
@@ -127,7 +126,8 @@ produced by this tool is not a certification. See [SECURITY.md](SECURITY.md).
 
 ## Documentation
 
-- [Getting started](docs/GETTING_STARTED.md) · [API](docs/API.md)
+- [Getting started](docs/GETTING_STARTED.md) · [Mac test guide (Nepali)](docs/MAC_TEST_GUIDE_NE.md) · [API](docs/API.md)
+- [Deployment guide and production checklist](docs/DEPLOYMENT.md) · [Release notes v1.0.0](docs/RELEASE_NOTES_v1.0.0.md)
 - [Development progress](docs/DEVELOPMENT_PROGRESS.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md)
 - [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 

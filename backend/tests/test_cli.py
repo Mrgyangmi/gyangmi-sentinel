@@ -30,3 +30,11 @@ def test_missing_key_without_terminal(monkeypatch, capsys, tmp_path):
     sample.write_text("Dec 12 10:00:00 host sshd[1]: test\n")
     assert main(["ship", str(sample)]) == 2
     assert "SENTINEL_SOURCE_KEY" in capsys.readouterr().err
+
+
+def test_only_http_urls_are_used(monkeypatch, capsys, tmp_path):
+    monkeypatch.setenv("SENTINEL_SOURCE_KEY", VALID)
+    sample = tmp_path / "a.log"
+    sample.write_text("Dec 12 10:00:00 host sshd[1]: test\n")
+    assert main(["ship", "--url", "file:///etc/passwd", str(sample)]) == 2
+    assert "http://" in capsys.readouterr().err

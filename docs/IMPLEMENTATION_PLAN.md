@@ -16,7 +16,7 @@ whose tests have been executed and recorded in `TEST_RESULTS.md`.
 | 06 | Investigation | 07, 08 | 18 | Incident timeline, notes, evidence; TI feeds with confidence and expiry — **Done** |
 | 07 | Security Intelligence | 10 | 8 | Official ATT&CK STIX import, mapping, coverage and gap reports — **Done** |
 | 08 | Response and Reporting | 11, 12 | 18 | Approval-gated playbooks; PDF/CSV reports from real records — **Done** |
-| 09 | Final Engineering | all | 12 | Integration, performance, security tests; Docker; CI/CD; docs; v1.0.0 tag |
+| 09 | Final Engineering | all | 12 | Integration, performance, security tests; Docker; CI/CD; docs; v1.0.0 tag — **Done** (tag after the owner's Mac test) |
 
 Total ≈ 133 working days (≈ 6–7 months at the stated pace). This is an estimate, not a promise.
 
@@ -81,6 +81,13 @@ Split into small, reviewable steps.
 3. Reports: 11 types, CSV and PDF with SHA-256, per-type permissions, schedules in the worker,
    compliance evidence labelled as not a certification.
 4. UI: Response Workflows, Run playbook on alerts and incidents, Reports; overview card.
+
+## Phase 09 — Final Engineering (done)
+
+1. Security review and hardening; dependency, static and secret scans in CI.
+2. Ingest performance fix and a benchmark script.
+3. Deployment guide, production checklist, release notes, version 1.0.0.
+4. Consolidated test guide for the owner's Mac (Nepali).
 
 ## Working rhythm (per day)
 

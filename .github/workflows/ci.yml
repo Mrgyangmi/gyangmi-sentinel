@@ -69,6 +69,10 @@ jobs:
         run: pytest -p no:cacheprovider
       - name: Dependency audit
         run: pip-audit -r requirements.txt
+      - name: Static security analysis (medium and high findings fail the build)
+        run: |
+          pip install bandit
+          bandit -q -r app -ll
 
   frontend:
     name: Frontend lint, typecheck, unit tests and build
@@ -179,6 +183,10 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
       - run: cargo build --locked --release
+      - name: Dependency audit (RustSec advisory database)
+        run: |
+          cargo install cargo-audit --locked
+          cargo audit
 
   docker:
     name: Docker build
@@ -187,3 +195,24 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build -t gyangmi-sentinel-backend:ci ./backend
       - run: docker build -t gyangmi-sentinel-frontend:ci ./frontend
+      - name: Containers run as non-root users
+        run: |
+          for image in gyangmi-sentinel-backend:ci gyangmi-sentinel-frontend:ci; do
+            user=$(docker image inspect --format '{{.Config.User}}' "$image")
+            echo "$image runs as '${user}'"
+            [ -n "$user" ] && [ "$user" != "root" ] && [ "$user" != "0" ]
+          done
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Look for private keys and live tokens in the whole history
+        run: |
+          if git log -p --all | grep -nE "BEGIN (RSA|OPENSSH|EC|DSA)? ?PRIVATE KEY|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|xox[bp]-[0-9A-Za-z-]{10,}"; then
+            echo "Possible secret found in the git history"; exit 1
+          fi
+          echo "No private keys or known token formats found"

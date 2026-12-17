@@ -180,6 +180,31 @@ def test_insecure_feed_setting_refused_in_production(monkeypatch):
         settings.assert_production_safe()
 
 
+def test_production_refuses_development_defaults():
+    from app.core.config import get_settings
+
+    good = {
+        "environment": "production", "debug": False, "secret_key": SecretStr("s" * 64),
+        "intel_feed_allow_insecure": False,
+        "database_url": "postgresql+psycopg://sentinel:Str0ng-db-pass@db:5432/sentinel",
+        "elasticsearch_password": SecretStr("Str0ng-es-pass"), "redis_url": "redis://redis:6379/0",
+        "cors_origins": ["https://siem.example.org"],
+    }  # fmt: skip
+    get_settings().model_copy(update=good).assert_production_safe()  # no error
+    for change, message in [
+        (
+            {"database_url": "postgresql+psycopg://sentinel:sentinel_dev@db/sentinel"},
+            "DATABASE_URL",
+        ),
+        ({"elasticsearch_password": None}, "ELASTICSEARCH_PASSWORD"),
+        ({"elasticsearch_password": SecretStr("es_dev_password")}, "ELASTICSEARCH_PASSWORD"),
+        ({"redis_url": None}, "REDIS_URL"),
+        ({"cors_origins": ["*"]}, "CORS_ORIGINS"),
+    ]:
+        with pytest.raises(RuntimeError, match=message):
+            get_settings().model_copy(update={**good, **change}).assert_production_safe()
+
+
 # --------------------------------------------------------------------------- indicators API
 
 

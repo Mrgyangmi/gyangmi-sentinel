@@ -85,7 +85,7 @@ docker compose exec backend python -m app.cli bootstrap \
   --org-name "Gyangmi Lab" --org-slug gyangmi-lab \
   --email admin@example.com --name "Lab Admin"
 # You will be asked for a password: 12+ chars with upper, lower, digit and symbol.
-# It also adds the 17 built-in detection rules.
+# It also adds the 18 built-in detection rules.
 ```
 
 The `worker` service runs the detection rules every 30 seconds. Check it with
@@ -209,7 +209,7 @@ ruff check . && ruff format --check .
 pytest -v
 ```
 
-Expected: `204 passed`. Tests write only to `sentinel-test-events-*` indices and Redis database 15,
+Expected: `206 passed`. Tests write only to `sentinel-test-events-*` indices and Redis database 15,
 so they do not touch your lab data. If anything fails, copy the full output into the project chat.
 
 Run the API locally (without Docker):

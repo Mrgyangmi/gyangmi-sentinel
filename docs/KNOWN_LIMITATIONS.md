@@ -2,6 +2,30 @@
 
 Honest list of what is not done or not yet hardened. Updated every phase.
 
+## v1.0.0 summary (read this first)
+
+1. **Not validated in production.** Tests ran in a development sandbox and on the owner's Mac.
+   There has been no independent penetration test, no multi-day load test and no
+   high-availability or disaster-recovery exercise. Follow the checklist in
+   [DEPLOYMENT.md](DEPLOYMENT.md) and treat the first deployment as a pilot.
+2. **Single node.** One PostgreSQL, one Elasticsearch node, one Redis, one worker. No
+   clustering, failover or horizontal scaling of the worker.
+3. **Traffic inside the Compose network is not encrypted** (backend to PostgreSQL,
+   Elasticsearch and Redis). All service ports are bound to localhost; TLS for users and agents
+   is terminated by your reverse proxy.
+4. **Throughput is modest and measured only in the lab:** about 970 events per second for one
+   source sending 1,000-event batches one after another (4 CPU sandbox, details in
+   TEST_RESULTS.md). Each request waits until its events are searchable. Your numbers will
+   differ; measure with `backend/scripts/benchmark.py`.
+5. **Endpoint agent is Linux only.** Windows events can be shipped as JSON files.
+6. **No automated containment** (by design): see Phase 08.
+7. **Backups are your responsibility:** the guide describes `pg_dump` and Elasticsearch
+   snapshots; nothing is scheduled automatically.
+8. **The CI pipeline has not run on GitHub yet** because the repository is not published yet.
+   Each job's commands were run locally (see TEST_RESULTS.md).
+
+The sections below list the detailed limitations of each phase.
+
 ## Phase 01
 
 1. **Refresh token in `sessionStorage`.** The access token lives only in memory, but the
@@ -193,3 +217,14 @@ Honest list of what is not done or not yet hardened. Updated every phase.
    apply.
 10. **Schedules run in UTC** (daily at midnight, weekly on Monday, monthly on the 1st) for the
     previous full period. Reports are not e-mailed; they appear in the Reports list.
+
+## Phase 09
+
+1. **Static analysis is not a security assessment.** `bandit`, the dependency audits and the
+   secret scan find known patterns only. Two `bandit` findings were reviewed and marked
+   (`# nosec B310`): the ATT&CK download (https to MITRE's fixed host) and `ship` (http or https
+   checked first).
+2. **The production start-up check** looks for the known development values (`sentinel_dev`,
+   `CHANGE_ME`, `es_dev_password`); it cannot judge the strength of a password you chose.
+3. **Container images are not scanned for operating-system vulnerabilities** in CI (no image
+   scanner yet); base images are pinned to minor versions and rebuilt on each release.

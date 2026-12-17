@@ -117,6 +117,7 @@ def run_forever() -> None:
 
 def main(argv: list[str] | None = None) -> int:
     configure_logging()
+    get_settings().assert_production_safe()
     parser = argparse.ArgumentParser(prog="python -m app.worker")
     parser.add_argument("--once", action="store_true", help="Run one detection cycle and exit")
     args = parser.parse_args(argv)

@@ -216,7 +216,7 @@ def _fetch(url: str, limit: int) -> bytes:
     _check_official(url)
     request = urllib.request.Request(url, headers={"User-Agent": "GyangmiSentinel-attack/1"})  # noqa: S310
     try:
-        with urllib.request.urlopen(request, timeout=120) as resp:  # noqa: S310 - https, fixed host
+        with urllib.request.urlopen(request, timeout=120) as resp:  # noqa: S310 - https, fixed host  # nosec B310
             data = resp.read(limit + 1)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise AttackImportError(f"download failed: {exc}") from exc

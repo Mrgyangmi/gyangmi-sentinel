@@ -140,6 +140,19 @@ Last updated: 2026-12-17
 | Tests: 204 backend, 32 unit, 20 browser end-to-end (dev server and Docker) | Done (see TEST_RESULTS.md) |
 | Owner tests on Mac | In the consolidated test guide at the end of Phase 09 |
 
+## Phase 09 — Final Engineering (done)
+
+| Step | Status |
+|---|---|
+| Security review: `bandit` (0 medium/high after review), `pip-audit`, `npm audit`, `cargo audit` (0 known vulnerabilities), Git history secret scan (clean), headers, ports, containers | Done |
+| Hardening: stricter production start-up checks (backend and worker), `ship` URL scheme check, Permissions-Policy header | Done (2 new tests) |
+| Performance: one Elasticsearch refresh wait per ingest request; benchmark script | Done (about 500 → 970 events/s in the lab) |
+| CI: bandit, cargo audit, non-root container check, history secret scan | Done (run locally; GitHub run pending until the repository is published) |
+| Deployment guide and production checklist; release notes; security policy | Done |
+| Version 1.0.0 (backend, frontend, agent) | Done |
+| Test guide for macOS in Nepali | Done (docs/MAC_TEST_GUIDE_NE.md) |
+| Owner tests on Mac | Waiting for the owner |
+
 ## Module status
 
 | Module | Backend | Frontend | Tests | Docs |
@@ -159,11 +172,7 @@ Last updated: 2026-12-17
 
 ## Next implementation task
 
-**Phase 09 — Final engineering.** Security review and hardening, CI completeness (including
-`cargo audit`), deployment guide, production checklist, v1.0.0 release notes, and the
-consolidated Mac test guide. v1.0 is a feature-complete release for lab use; it is not
-validated for production.
-
-## Remaining tasks (high level)
-
-- Phase 09 final engineering and v1.0 release
+All nine phases are implemented. Next: the owner runs [MAC_TEST_GUIDE_NE.md](MAC_TEST_GUIDE_NE.md)
+on the Mac, then publishes the repository to GitHub so CI runs there. Ideas after v1.0
+(not started): Windows agent, high availability, image vulnerability scanning in CI, request
+signing for webhooks, report retention.

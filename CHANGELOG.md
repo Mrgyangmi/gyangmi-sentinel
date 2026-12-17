@@ -5,6 +5,28 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.0] — 2026-12-17
+
+First feature-complete release (all 12 modules). Tested in a lab; not validated in production.
+See [docs/RELEASE_NOTES_v1.0.0.md](docs/RELEASE_NOTES_v1.0.0.md).
+
+### Added — Phase 09 (Final engineering)
+
+- Deployment guide with TLS, backups, upgrades and a production checklist (docs/DEPLOYMENT.md).
+- Test guide for macOS in Nepali (docs/MAC_TEST_GUIDE_NE.md).
+- `backend/scripts/benchmark.py`: repeatable ingest and search measurement with synthetic data.
+- CI: `bandit` static analysis, `cargo audit`, non-root container check, Git history secret scan.
+
+### Changed — Phase 09
+
+- Production start-up refuses development database and Elasticsearch passwords, a missing
+  Redis URL and `*` in CORS origins; the worker runs the same check.
+- Ingest sends each request to Elasticsearch as one bulk call (one refresh wait per request):
+  about twice the single-source throughput in the lab benchmark.
+- `ship` accepts only http and https URLs.
+- Frontend adds a Permissions-Policy header.
+- Version 1.0.0 for the backend, frontend and agent.
+
 ### Added — Phase 08 (Response and Reports)
 
 - Response Workflows: playbooks with notify, comment, assign, create-incident, webhook and

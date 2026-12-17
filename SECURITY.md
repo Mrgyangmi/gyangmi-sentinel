@@ -2,7 +2,8 @@
 
 ## Supported versions
 
-Gyangmi Sentinel is pre-1.0. Only the latest commit on `main` receives security fixes.
+Only the latest release (currently 1.0.x) and the latest commit on `main` receive security
+fixes. v1.0.0 has not had an independent security assessment.
 
 ## Reporting a vulnerability
 
@@ -20,10 +21,16 @@ reproduce, affected version or commit, and impact. You will receive an acknowled
 - Never commit secrets, personal data, production logs or customer records. Test data in this
   repository is synthetic and labelled as such.
 
-## Security controls in place (Phase 01)
+## Security controls in place
 
 Argon2id password hashing · password policy · account lockout · TOTP MFA · short-lived JWT
 access tokens bound to server-side sessions · rotating refresh tokens with reuse detection ·
 backend RBAC on every endpoint · tenant isolation · strict input validation · security headers ·
-rate limiting on authentication · append-only audit log · dependency audit in CI.
+rate limiting on authentication · append-only audit log · production start-up checks that refuse
+development secrets · per-source ingest keys and an integrity chain · hashed evidence with chain of
+custody · SSRF protection for feeds and webhooks · approval gates and separation of duties for
+response playbooks (no automated containment) · read-only, non-root containers bound to
+localhost · CI with `pip-audit`, `npm audit`, `cargo audit`, `bandit` and a secret scan.
+
+Deployment guidance and a production checklist: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 Known gaps are listed in [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).

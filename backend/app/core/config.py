@@ -97,6 +97,19 @@ class Settings(BaseSettings):
                 raise RuntimeError("SENTINEL_DEBUG must be false in production")
             if self.intel_feed_allow_insecure:
                 raise RuntimeError("SENTINEL_INTEL_FEED_ALLOW_INSECURE must be false in production")
+            if any(word in self.database_url for word in ("sentinel_dev", "CHANGE_ME")):
+                raise RuntimeError("SENTINEL_DATABASE_URL uses a development password")
+            es_password = (
+                self.elasticsearch_password.get_secret_value()
+                if self.elasticsearch_password
+                else ""
+            )
+            if not es_password or "CHANGE_ME" in es_password or es_password == "es_dev_password":  # noqa: S105 - known development value
+                raise RuntimeError("SENTINEL_ELASTICSEARCH_PASSWORD must be set in production")
+            if not self.redis_url:
+                raise RuntimeError("SENTINEL_REDIS_URL must be set in production (rate limits)")
+            if "*" in self.cors_origins:
+                raise RuntimeError("SENTINEL_CORS_ORIGINS must list origins, not '*'")
 
 
 @lru_cache

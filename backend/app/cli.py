@@ -18,6 +18,7 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -136,6 +137,9 @@ def cmd_ship(args: argparse.Namespace) -> int:
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    if urllib.parse.urlsplit(args.url).scheme not in ("http", "https"):
+        print("error: --url must start with http:// or https://", file=sys.stderr)
+        return 2
     total = {"accepted": 0, "duplicates": 0, "failed": 0}
     for file in args.files:
         events = _read_events(Path(file), args.synthetic)
@@ -149,7 +153,7 @@ def cmd_ship(args: argparse.Namespace) -> int:
                 method="POST",
             )  # fmt: skip
             try:
-                with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310
+                with urllib.request.urlopen(request, timeout=30) as response:  # noqa: S310 - scheme checked above  # nosec B310
                     result = json.load(response)
             except urllib.error.HTTPError as exc:
                 hint = " (wrong, rotated or disabled source key)" if exc.code == 401 else ""

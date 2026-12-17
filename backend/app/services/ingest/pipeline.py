@@ -161,8 +161,10 @@ def _store(docs: list[tuple[str, dict[str, Any]]]) -> tuple[int, int, dict[str, 
                 actions,
                 raise_on_error=False,
                 raise_on_exception=False,
+                # One bulk request per ingest request, so the batch waits for a single
+                # refresh (events are searchable when the response is sent).
                 refresh="wait_for",
-                chunk_size=500,
+                chunk_size=max(1, len(actions)),
             ):
                 info = item.get("create", {})
                 if ok:
