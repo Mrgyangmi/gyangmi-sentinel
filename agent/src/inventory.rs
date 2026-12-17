@@ -4,13 +4,10 @@ use serde_json::{Value, json};
 use std::net::IpAddr;
 use sysinfo::{Disks, Networks, System};
 
+/// Operating system family as Rust names it ("linux", "macos", "windows", ...), which matches the
+/// values the server expects.
 pub fn os_family() -> &'static str {
-    match std::env::consts::OS {
-        "macos" => "macos",
-        "windows" => "windows",
-        "linux" => "linux",
-        other => other,
-    }
+    std::env::consts::OS
 }
 
 pub fn hostname() -> String {

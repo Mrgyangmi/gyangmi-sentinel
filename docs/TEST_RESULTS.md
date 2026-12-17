@@ -2,6 +2,26 @@
 
 Only results from commands that were actually executed are recorded here.
 
+## 2026-12-17 — Fresh install check of the v1.0.0 zip (sandbox, Linux)
+
+Every step of docs/MAC_TEST_GUIDE_NE.md was run on a fresh copy extracted from the release zip
+(commit e10be49), with an empty database and new random secrets in `.env`. Sandbox differences:
+Linux instead of macOS, Python 3.13 instead of 3.14, Google Chrome instead of Playwright's
+Chromium, and the ATT&CK file was downloaded on the host and passed with `--file -` (the sandbox
+proxy is not trusted inside containers). Nothing failed and no code change was needed.
+
+| Guide step | Result |
+|---|---|
+| 2. Docker stack | images built from the real Dockerfiles; postgres, elasticsearch, redis, backend, frontend healthy, worker up; migrations 0001 → 0007 ran on start; `/health` → version 1.0.0; `/ready` → all ok |
+| 3. Rules and ATT&CK | `bootstrap` → 18 rules; `seed-rules` → 0 added (already present); `attack-import` → v20.1, 15 tactics, 706 techniques |
+| 4. Browser checklist | log source created in the UI; `ship --synthetic samples/linux_auth.log` → accepted=14; alerts raised (drawer shows MITRE ATT&CK and Response); 18 rules; MITRE matrix; playbook with a manual task shows "needs approval"; run waits for approval ("nobody can approve their own request") and was cancelled (stored as `cancelled`); Security summary PDF generated and downloaded (2 pages); Compliance shows "not a certification"; Endpoint, Network, Threat Intelligence and Overview pages open; 0 browser console errors |
+| 5. Backend | new venv, `ruff check`, `ruff format --check` clean; `pytest -W error` → **206 passed**. All backend wheels also resolve for Python 3.14 on macOS arm64 (`pip download --only-binary`) |
+| 6. Frontend | `npm ci`, lint, typecheck clean; `npm test` → **32 passed**; build OK |
+| 7. End-to-end | new `e2e-lab` organization via `bootstrap`; `npx playwright test` → **20 passed** |
+| 8. Agent | `cargo test` → **18 passed**; release build; `--version` → 1.0.0; token created in the UI; the two shown commands (enroll with `--allow-http`, run) → endpoint online within 30 s with CPU, memory and disk metrics |
+| 9. Benchmark | 20,000 events, 965 events/s; search median 26 ms, slowest 34 ms |
+| macOS | still pending on the owner's Mac (the agent's TLS library needs the Xcode command line tools' C compiler there) |
+
 ## 2026-12-17 — Phase 09 (Final engineering, v1.0.0)
 
 | Item | Value |
